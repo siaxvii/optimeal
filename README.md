@@ -1,56 +1,155 @@
-# Welcome to your Expo app 👋
+# OptiMeal
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A meal planning app that turns how you really eat into a week of meals, with the shopping list already written.
 
-## Get started
+Tell OptiMeal about your household, diet, allergies and cooking time. It plans breakfast, lunch and dinner for the week, adds up the groceries, and walks you through each recipe step by step.
 
-1. Install dependencies
+<p align="center">
+  <img src="docs/screenshots/welcome.jpg" width="24%" alt="Welcome screen with scrolling meal photos" />
+  <img src="docs/screenshots/week.jpg" width="24%" alt="Week plan with meals, calories and macros" />
+  <img src="docs/screenshots/cook.jpg" width="24%" alt="Cooking step with a photo, timer and doneness tip" />
+  <img src="docs/screenshots/shopping.jpg" width="24%" alt="Shopping list sorted by aisle" />
+</p>
+
+**Contents:** [Features](#features) · [Tech stack](#tech-stack) · [Quickstart](#quickstart) · [Project structure](#project-structure) · [Status](#status)
+
+## Features
+
+### Set up around you
+
+<p>
+  <img src="docs/screenshots/diet.jpg" width="24%" alt="Diet question" />
+  <img src="docs/screenshots/allergies.jpg" width="24%" alt="Allergy and intolerance question" />
+  <img src="docs/screenshots/preferences.jpg" width="24%" alt="Plan preferences with daily targets" />
+</p>
+
+- Eight short steps covering household, diet, allergies, dislikes, cooking, nutrition and comfort, ending in a review where any answer can be changed
+- Allergy checks on both a recipe's labels and its ingredient names, so "soy sauce" counts as wheat but "coconut milk" doesn't count as dairy
+- Dislikes left out when possible, separately from allergies, which are always left out
+- Daily targets for calories, protein, carbs and fat, or a "Balanced, no numbers" option that hides them across the app
+- Email sign-up and sign-in, or continue as a guest
+- Answers saved on the device first, then synced to the signed-in account
+
+### Plan the week
+
+- Breakfast, lunch and dinner for seven days, checked against your diet and allergies
+- Daily calories and macros compared with your targets
+- Preferences you can change at any time
+
+### Find and cook recipes
+
+<p>
+  <img src="docs/screenshots/recipes.jpg" width="24%" alt="Recipe grid with search and tabs" />
+  <img src="docs/screenshots/recipe.jpg" width="24%" alt="Recipe details with nutrition and ingredients" />
+  <img src="docs/screenshots/kitchen.jpg" width="24%" alt="Picking ingredients you have at home" />
+  <img src="docs/screenshots/matches.jpg" width="24%" alt="Recipes ranked by ingredients you have" />
+</p>
+
+- Search by recipe or ingredient, with filters for diet, cuisine, protein and time
+- **Raid your fridge:** pick what you have and see the best matches, with what's still missing
+- One step on screen at a time, with photos, timers and tips for telling when food is done
+- Ingredient swaps that update the steps and timer, checked against your allergies
+- A screen that stays awake while you cook
+- Ratings and notes for next time
+
+### Keep your own recipes
+
+<img src="docs/screenshots/add.jpg" width="24%" alt="Ways to add a recipe" />
+
+- Bookmark recipes in your cookbook
+- Add your own by pasting a link, pasting the text, or typing it in
+- Pasted text is sorted into ingredients and steps for you to check
+- Photos, step timers, drafts, editing and allergy warnings for your own recipes
+
+### Shop once
+
+- Ingredients added up across the week, scaled to your household and rounded to amounts you can buy
+- Items sorted by aisle, with progress as you fill the basket
+- Extra ingredients added from any recipe
+
+### Accessibility
+
+- Labels, roles and selected states for screen readers
+- Animations that respect the reduced motion setting
+- Light and dark color themes (the app opens in light mode for now)
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| App | [Expo](https://expo.dev) SDK 58, React Native 0.88, React 19 |
+| Language | TypeScript in strict mode |
+| Navigation | Expo Router with typed, file-based routes |
+| Animation | React Native Reanimated 4 |
+| Accounts and database | [Supabase](https://supabase.com) Auth and Postgres with row level security |
+| On-device storage | `localStorage` from `expo-sqlite`, with small stores built on React's `useSyncExternalStore` |
+| Performance | React Compiler |
+| Design | Figma, with design tokens and Code Connect files in the repo |
+| Platforms | iOS, Android and web from one codebase |
+
+## Quickstart
+
+You need [Node.js](https://nodejs.org) (LTS), a free [Supabase](https://supabase.com) project, and [Expo Go](https://expo.dev/go) if you want to run it on a phone.
+
+1. Clone the project and install its packages:
 
    ```bash
+   git clone https://github.com/siaxvii/optimeal.git
+   cd optimeal
    npm install
    ```
 
-2. Start the app
+2. Create a file called `.env.local` in the project folder, with the values from your Supabase project's API settings:
+
+   ```bash
+   EXPO_PUBLIC_SUPABASE_URL=your-project-url
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   ```
+
+   Use only the publishable key here, never a secret key. Git ignores this file.
+
+3. In the Supabase dashboard, open the SQL Editor and run [the migration](supabase/migrations/20261228000000_onboarding_answers.sql) once. It creates the table for saved answers. Without it, the app still works and answers stay on the device.
+
+4. Start the app:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+   Scan the QR code with your phone to open Expo Go, or press `w` for the browser, `a` for an Android emulator or `i` for an iOS simulator (Mac only).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+To see every UI component on one page, open `/components` in the browser version.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Before you commit a change, run:
 
 ```bash
-npm run reset-project
+npx tsc --noEmit
+npm run lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Project structure
 
-### Other setup steps
+```
+src/
+  app/           Screens. Each file is a route.
+  components/    Shared layouts, sheets and cards
+    ui/          Design system components
+  constants/     Colors, text styles, foods and sample recipes
+  figma/         Code Connect files
+  hooks/         Shared React hooks
+  lib/           Planning, allergy, shopping, cookbook and sync logic
+supabase/
+  migrations/    Database setup
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Status
 
-## Learn more
+OptiMeal is in active development and isn't in the app stores yet.
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Recipes:** plans use six sample recipes for now, so meals repeat. The recipes and their nutrition numbers haven't been kitchen-tested.
+- **Coming soon:** swapping a planned meal, checking pantry items and ordering groceries.
+- **Sign-in:** email works. Apple and Google aren't connected yet.
+- **Comfort settings:** larger text, higher contrast and reading steps aloud are remembered, but don't change the app yet.
+- **Link import:** works best in the phone app. In a browser, most recipe sites block it, so paste the text instead.
+- **Sync:** onboarding answers sync to your account. The cookbook, notes, shopping basket and fridge stay on one device.
+- **Food safety:** allergy checks read recipe labels and ingredient names, so they can't guarantee a product is safe. Always check the package.
