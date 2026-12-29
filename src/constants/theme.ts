@@ -14,6 +14,29 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+
+    // Figma variables (OptiMeal Color). bg/canvas in Figma is bgCanvas here.
+    bgCanvas: '#f0f4f2',
+    bgSurface: '#ffffff',
+    bgMint: '#ccebdd',
+    brandPine: '#0c3b34',
+    brandPrimary: '#0e7c66',
+    brandBright: '#5fd3ae',
+    brandMint: '#b5f0c8',
+    textInk: '#10211d',
+    textMuted: '#5b716b',
+    textOnDark: '#f2fbf7',
+    textHeading: '#0c3b34',
+    textAccent: '#0e7c66',
+    lineSoft: '#e2ece9',
+    lineSubtle: '#e1e5e4',
+    lineStrong: '#7f958f',
+    lineTrack: '#bdd6cf',
+    macroProtein: '#0e7c66',
+    macroCarbs: '#3f6c99',
+    macroFat: '#7a5c8e',
+    statusError: '#b3372b',
+    statusErrorBg: '#fcebe8',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +44,29 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+
+    // Figma variables (OptiMeal Color). bg/canvas in Figma is bgCanvas here.
+    bgCanvas: '#0f1a17',
+    bgSurface: '#172622',
+    bgMint: '#1d3b32',
+    brandPine: '#1e5a4d',
+    brandPrimary: '#0e7c66',
+    brandBright: '#7fe3c2',
+    brandMint: '#b5f0c8',
+    textInk: '#e8f3ef',
+    textMuted: '#a9bdb7',
+    textOnDark: '#f2fbf7',
+    textHeading: '#bfebdd',
+    textAccent: '#5fd3ae',
+    lineSoft: '#2a3d38',
+    lineSubtle: '#2a3d38',
+    lineStrong: '#6b827b',
+    lineTrack: '#2f4a43',
+    macroProtein: '#5fd3ae',
+    macroCarbs: '#93bce3',
+    macroFat: '#c4a8d8',
+    statusError: '#f08a7e',
+    statusErrorBg: '#3a1f1c',
   },
 } as const;
 
@@ -63,3 +109,33 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+/** For screens that look the same in light and dark mode, such as the welcome screen. */
+export const Brand = {
+  pine: Colors.light.brandPine,
+  mint: Colors.light.brandMint,
+  textOnDark: Colors.light.textOnDark,
+} as const;
+
+/** Loaded in src/app/_layout.tsx. */
+export const BrandFonts = {
+  // These two stand in for Degular, the font in Figma, until the app has a licensed copy.
+  displayBold: 'BricolageGrotesque_700Bold',
+  displaySemiBold: 'BricolageGrotesque_600SemiBold',
+  regular: 'IBMPlexSans_400Regular',
+  medium: 'IBMPlexSans_500Medium',
+  semiBold: 'IBMPlexSans_600SemiBold',
+} as const;
+
+/** Figma text styles. Display/XL in Figma is displayXL here. */
+export const Typography = {
+  displayXXL: { fontFamily: BrandFonts.displayBold, fontSize: 36, lineHeight: 45 },
+  displayXL: { fontFamily: BrandFonts.displayBold, fontSize: 34, lineHeight: 38 },
+  displayL: { fontFamily: BrandFonts.displayBold, fontSize: 28, lineHeight: 32 },
+  titleM: { fontFamily: BrandFonts.displaySemiBold, fontSize: 20, lineHeight: 24 },
+  bodyL: { fontFamily: BrandFonts.regular, fontSize: 16, lineHeight: 24 },
+  bodyM: { fontFamily: BrandFonts.regular, fontSize: 14, lineHeight: 20 },
+  labelL: { fontFamily: BrandFonts.semiBold, fontSize: 16, lineHeight: 20 },
+  labelM: { fontFamily: BrandFonts.semiBold, fontSize: 14, lineHeight: 18 },
+  caption: { fontFamily: BrandFonts.medium, fontSize: 12, lineHeight: 16 },
+} as const;

@@ -1,98 +1,106 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MealMosaic } from '@/components/meal-mosaic';
+import { PrimaryButton } from '@/components/ui/primary-button';
+import { Brand, BrandFonts, Spacing, Typography } from '@/constants/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function WelcomeScreen() {
+  const insets = useSafeAreaInsets();
+
+  // TODO: Send these to onboarding and sign-in once those screens exist.
+  const handleGetStarted = () => router.replace('/home');
+  const handleSignIn = () => router.replace('/home');
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      <View style={styles.content}>
+        <MealMosaic />
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+        <LinearGradient
+          colors={['rgba(12, 59, 52, 0.7)', 'rgba(12, 59, 52, 0)']}
+          style={styles.topScrim}
+          pointerEvents="none"
+        />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <LinearGradient
+          colors={['rgba(12, 59, 52, 0)', 'rgba(12, 59, 52, 0.92)', Brand.pine, Brand.pine]}
+          locations={[0, 0.42, 0.55, 1]}
+          style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 30) }]}>
+          <Text accessibilityRole="header" style={styles.title}>
+            OptiMeal
+          </Text>
+          <Text style={styles.tagline}>
+            A week of meals that fit how you really eat, with the shopping list already written.
+          </Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          <PrimaryButton variant="mint" label="Get started" onPress={handleGetStarted} />
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={{ top: Spacing.two, bottom: Spacing.three }}
+            onPress={handleSignIn}
+            style={({ pressed }) => [styles.signIn, pressed && styles.pressed]}>
+            <Text style={styles.signInLabel}>I already have an account</Text>
+          </Pressable>
+        </LinearGradient>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: Brand.pine,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  content: {
     flex: 1,
+    width: '100%',
+    // Keeps the phone layout on tablets and the web.
+    maxWidth: 480,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  topScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 130,
+  },
+  panel: {
+    // The photos fade out behind this space, above the title.
+    paddingTop: 260,
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
   title: {
+    fontFamily: BrandFonts.displayBold,
+    fontSize: 56,
+    lineHeight: 67,
+    color: Brand.textOnDark,
+  },
+  tagline: {
+    maxWidth: 310,
+    marginTop: 9,
+    marginBottom: 40,
+    ...Typography.bodyL,
+    color: Brand.mint,
+  },
+  signIn: {
+    marginTop: Spacing.three,
+    alignItems: 'center',
+  },
+  signInLabel: {
+    ...Typography.labelL,
     textAlign: 'center',
+    color: Brand.textOnDark,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  pressed: {
+    opacity: 0.7,
   },
 });
