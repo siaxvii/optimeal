@@ -1,6 +1,6 @@
 import { findFoodPhoto, getFood, shoppingSections, type Food, type FoodId } from '@/constants/foods';
 
-import { getShoppable, type Recipe, type RecipeIngredient } from './recipe';
+import { getItemKey, getShoppable, type Recipe, type RecipeIngredient } from './recipe';
 import { scaleAmount, sumAmounts, sumSpoons } from './recipe-text';
 import { createStore } from './store';
 import type { DayPlan } from './week';
@@ -92,18 +92,6 @@ type Total = {
   amounts: string[];
   factors: number[];
 };
-
-/** The same ingredient in two recipes has the same key, so it is one row on the list. */
-const getItemKey = ({ food, name }: RecipeIngredient) => food ?? `item/${toSingular(name)}`;
-
-const toSingular = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/^garlic cloves?$/, 'garlic')
-    .replace(/(tomato|potato|mango)es$/, '$1')
-    .replace(/leaves$/, 'leaf')
-    .replace(/([^aeious])ies$/, '$1y')
-    .replace(/([^su])s$/, '$1');
 
 function toTotal({ food, name, aisle, photo }: RecipeIngredient, section?: Section): Total {
   const known = food && getFood(food);
@@ -199,11 +187,11 @@ export function buildShoppingList(needs: ShoppingNeeds) {
 /** The list for the trip to the store. Leaves out what is at home, or adds it when asked. */
 export function buildTrip(
   { sections, pantry }: ReturnType<typeof buildShoppingList>,
-  { have, skipsHave }: { have: FoodId[]; skipsHave: boolean }
+  { have, skipsHave }: { have: string[]; skipsHave: boolean }
 ) {
   const listed = sections.flatMap((section) => section.items);
   const atHome = [
-    ...listed.filter((item) => item.food && have.includes(item.food)),
+    ...listed.filter((item) => have.includes(item.id)),
     ...pantry.filter((item) => !listed.some((other) => other.id === item.id)),
   ];
   if (skipsHave) {

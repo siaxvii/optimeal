@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { slideTiming } from '@/components/slide-switch';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -14,6 +17,13 @@ type BasketProgressProps = {
 export function BasketProgress({ inBasket, total, action, onAction }: BasketProgressProps) {
   const theme = useTheme();
   const percent = total > 0 ? Math.min(inBasket / total, 1) * 100 : 0;
+  const width = useSharedValue(percent);
+
+  useEffect(() => {
+    width.set(withTiming(percent, slideTiming));
+  }, [percent, width]);
+
+  const fillStyle = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
 
   return (
     <View style={[styles.card, { backgroundColor: theme.brandPine }]}>
@@ -34,8 +44,8 @@ export function BasketProgress({ inBasket, total, action, onAction }: BasketProg
         )}
       </View>
       <View style={styles.track}>
-        <View
-          style={[styles.fill, { width: `${percent}%`, backgroundColor: theme.brandBright }]}
+        <Animated.View
+          style={[styles.fill, { backgroundColor: theme.brandBright }, fillStyle]}
         />
       </View>
     </View>

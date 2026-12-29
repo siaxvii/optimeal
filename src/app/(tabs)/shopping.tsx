@@ -16,7 +16,7 @@ import { removeFromList, toggleInBasket, updateShopping } from '@/lib/shopping';
 import { plural } from '@/lib/week';
 
 export default function ShoppingScreen() {
-  const { key, basket, sections, items, pantry, cupboard, extras, people, mealCount } =
+  const { key, basket, sections, items, pantry, cupboard, extras, people, mealCount, trip } =
     useShoppingList();
   const [isAdding, setIsAdding] = useState(false);
   /** What was checked before "Uncheck all", so a wrong tap can be undone. */
@@ -47,6 +47,7 @@ export default function ShoppingScreen() {
   }
 
   const inBasket = items.filter((item) => basket.includes(item.id)).length;
+  const isDone = trip.left.length === 0 && inBasket > 0;
   const basketAction = inBasket > 0 ? 'Uncheck all' : cleared.length > 0 ? 'Undo' : undefined;
   const handleBasket = () => {
     const isUndo = inBasket === 0;
@@ -64,7 +65,10 @@ export default function ShoppingScreen() {
       footerStyle={styles.footer}
       footer={
         items.length > 0 ? (
-          <PrimaryButton label="Get groceries" onPress={() => router.push('/shop')} />
+          <PrimaryButton
+            label={isDone ? 'Finish shopping' : 'Get groceries'}
+            onPress={() => router.push(isDone ? '/shop/done' : '/shop')}
+          />
         ) : undefined
       }>
       <View>

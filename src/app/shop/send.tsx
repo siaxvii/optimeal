@@ -15,7 +15,7 @@ import { joinNames } from '@/lib/allergens';
 import { showNotice } from '@/lib/notice';
 import { openLink } from '@/lib/open-link';
 import { copyList } from '@/lib/share-list';
-import { toggleInBasket, toListText } from '@/lib/shopping';
+import { toggleInBasket, toListText, updateShopping } from '@/lib/shopping';
 import { plural } from '@/lib/week';
 
 const shownCount = 5;
@@ -27,6 +27,7 @@ export default function SendListScreen() {
   const { answers } = useOnboarding();
   const { key, basket, trip } = useShoppingList();
   const [showsAll, setShowsAll] = useState(false);
+  const [isOpened, setIsOpened] = useState(false);
 
   const items = trip.sections.flatMap((section) => section.items);
   if (items.length === 0) return <Redirect href="/shopping" />;
@@ -40,7 +41,14 @@ export default function SendListScreen() {
   const handleOpen = async () => {
     const copied = await copyList(toListText(trip.sections, basket));
     showNotice(copied ? `List copied. Look up the items at ${store.name}.` : 'We couldn’t copy the list.');
-    if (copied) await openLink(store.url);
+    if (!copied) return;
+    setIsOpened(true);
+    await openLink(store.url);
+  };
+
+  const handleOrdered = () => {
+    updateShopping(key, () => ({ basket: [...new Set([...basket, ...items.map(({ id }) => id)])] }));
+    router.push('/shop/done?way=order');
   };
 
   return (
@@ -50,15 +58,24 @@ export default function SendListScreen() {
       subtitle="We copy your list and open their site. Look up your items there, then pick a time and pay."
       footer={
         <>
-          <PrimaryButton
-            label={`Copy list and open ${store.name}`}
-            disabled={trip.left.length === 0}
-            onPress={() => void handleOpen()}
-          />
-          <TextButton
-            label="Use a checklist instead"
-            onPress={() => router.push('/shop/aisle/1')}
-          />
+          {isOpened ? (
+            <>
+              <PrimaryButton label="I placed my order" onPress={handleOrdered} />
+              <TextButton label={`Open ${store.name} again`} onPress={() => void handleOpen()} />
+            </>
+          ) : (
+            <>
+              <PrimaryButton
+                label={`Copy list and open ${store.name}`}
+                disabled={trip.left.length === 0}
+                onPress={() => void handleOpen()}
+              />
+              <TextButton
+                label="Use a checklist instead"
+                onPress={() => router.push('/shop/aisle/1')}
+              />
+            </>
+          )}
         </>
       }>
       <Banner title="Double-check swaps" body={swapNote} />

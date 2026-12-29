@@ -51,7 +51,7 @@ export function ChecklistRow({
         style={styles.name}>
         {name}
       </ThemedText>
-      <ThemedText type="labelM" themeColor="textMuted">
+      <ThemedText type="labelM" themeColor="textMuted" style={styles.amount}>
         {amount}
       </ThemedText>
     </Pressable>
@@ -72,8 +72,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // The name gets most of the room. A long amount goes on more lines instead.
   name: {
     flex: 1,
+    minWidth: '35%',
+  },
+  amount: {
+    flexShrink: 1,
+    maxWidth: '42%',
+    paddingVertical: 8,
+    textAlign: 'right',
   },
   pressed: {
     opacity: 0.7,

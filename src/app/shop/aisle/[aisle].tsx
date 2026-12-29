@@ -4,9 +4,7 @@ import { TitledScreen } from '@/components/titled-screen';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { ShoppingRow } from '@/components/ui/shopping-row';
 import { useShoppingList } from '@/hooks/use-shopping-list';
-import { showNotice } from '@/lib/notice';
 import { toggleInBasket } from '@/lib/shopping';
-import { plural } from '@/lib/week';
 
 export default function AisleScreen() {
   const { aisle } = useLocalSearchParams<{ aisle: string }>();
@@ -19,24 +17,16 @@ export default function AisleScreen() {
   const next = trip.sections[number];
   const inBasket = section.items.filter((item) => basket.includes(item.id)).length;
 
-  const handleNext = () => {
-    if (next) {
-      router.push(`/shop/aisle/${number + 1}`);
-      return;
-    }
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/shopping');
-    const left = trip.left.length;
-    showNotice(left > 0 ? `${plural(left, 'item')} still to get.` : 'You got everything.');
-  };
-
   return (
     <TitledScreen
       back="/shop"
       title={section.title}
       subtitle={`Aisle group ${number} of ${trip.sections.length}, ${inBasket} of ${section.items.length} in your basket`}
       footer={
-        <PrimaryButton label={next ? `Next: ${next.title}` : 'Finish shopping'} onPress={handleNext} />
+        <PrimaryButton
+          label={next ? `Next: ${next.title}` : 'Finish shopping'}
+          onPress={() => router.push(next ? `/shop/aisle/${number + 1}` : '/shop/done')}
+        />
       }>
       {section.items.map((item) => (
         <ShoppingRow

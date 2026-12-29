@@ -6,6 +6,12 @@ export function goBack(fallback: Href) {
   else router.replace(fallback);
 }
 
+/** Closes everything and shows the shopping list. */
+export function openShopping() {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace('/shopping');
+}
+
 /** Closes everything and shows the week. */
 export function openWeek() {
   if (router.canDismiss()) router.dismissAll();
