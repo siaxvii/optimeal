@@ -5,12 +5,14 @@ import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
-import { recipes } from '@/constants/recipes';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
 import { filterRecipes, noFilters, recipeSearch, type RecipeFilters } from '@/lib/recipe-filters';
 
 const diets = ['Pescatarian', 'Vegetarian', 'Vegan', 'Gluten free'];
-const cuisines = ['Mediterranean', 'Mexican', 'Thai', 'Indian', 'Japanese'];
+const cuisines = [
+  'Mediterranean', 'Mexican', 'Thai', 'Indian', 'Japanese', 'Italian', 'Chinese', 'Vietnamese',
+  'Jamaican', 'Turkish', 'British', 'American',
+];
 const proteins: Record<string, number> = { Any: 0, '20 g or more': 20, '35 g or more': 35 };
 const times: Record<string, number> = { '15 min': 15, '30 min': 30, '45 min': 45 };
 
@@ -24,7 +26,7 @@ export function FilterSheet({ onClose }: { onClose: () => void }) {
   const [filters, setFilters] = useState(search.filters);
   const change = (changes: Partial<RecipeFilters>) => setFilters({ ...filters, ...changes });
 
-  const count = filterRecipes(recipes, answers, { ...search, filters }).length;
+  const count = filterRecipes(answers, { ...search, filters }).length;
 
   const handleShow = () => {
     recipeSearch.set({ filters });

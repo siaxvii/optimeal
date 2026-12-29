@@ -5,9 +5,11 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { MealRow } from '@/components/ui/meal-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { RecipeTile } from '@/components/ui/recipe-tile';
 import { Tabs } from '@/components/ui/tabs';
 import { useFindRecipe } from '@/hooks/use-recipe';
 import { cookbook, getMissing, startEditing } from '@/lib/cookbook';
+import { getTimeText, type Recipe } from '@/lib/recipe';
 
 const tabs = ['All', 'Saved', 'My recipes'] as const;
 type Tab = (typeof tabs)[number];
@@ -32,8 +34,13 @@ export default function CookbookScreen() {
   }[tab];
   const rows = ids.flatMap((id) => findRecipe(id) ?? []);
 
+  const isGrid = tab !== 'My recipes';
   const count = `${rows.length} ${rows.length === 1 ? 'recipe' : 'recipes'}`;
-  const summary = { All: count, Saved: `${count} you saved`, 'My recipes': `${count} you added` };
+
+  const getTime = (item: Recipe) => {
+    if (own.some((recipe) => recipe.id === item.id && recipe.isDraft)) return 'Draft';
+    return getTimeText(item) || 'Any time';
+  };
 
   const handlePress = (id: string) => {
     const draft = own.find((recipe) => recipe.id === id && recipe.isDraft);
@@ -47,27 +54,49 @@ export default function CookbookScreen() {
     <Screen
       bottomInset={false}
       contentStyle={styles.content}
-      footer={<PrimaryButton label="Add a recipe" onPress={() => router.push('/add')} />}>
-      <View>
-        <ThemedText type="displayL" themeColor="textHeading" accessibilityRole="header">
-          Cookbook
+      footer={
+        !isGrid || rows.length === 0 ? (
+          <PrimaryButton label="Add a recipe" onPress={() => router.push('/add')} />
+        ) : undefined
+      }>
+      <ThemedText type="displayL" themeColor="textHeading" accessibilityRole="header">
+        Cookbook
+      </ThemedText>
+      {isGrid ? (
+        <ThemedText type="bodyM" themeColor="textMuted">
+          Your keepers. Cook one whenever you like.
         </ThemedText>
+      ) : (
         <ThemedText type="bodyL" themeColor="textMuted">
-          {summary[tab]}
+          {count} you added
         </ThemedText>
-      </View>
+      )}
       <Tabs options={tabs} value={tab} onChange={(name) => router.setParams({ tab: name })} />
       {rows.length === 0 && (
         <ThemedText type="bodyL" themeColor="textMuted" style={styles.empty}>
           {empty[tab]}
         </ThemedText>
       )}
-      {rows.map((recipe) => {
+      {isGrid && (
+        <View style={styles.grid}>
+          {rows.map((recipe) => (
+            <View key={recipe.id} style={styles.tile}>
+              <RecipeTile
+                name={recipe.name}
+                meta={getTime(recipe)}
+                photo={recipe.photo}
+                onPress={() => handlePress(recipe.id)}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+      {(isGrid ? [] : rows).map((recipe) => {
         const draft = own.find((item) => item.id === recipe.id && item.isDraft);
         return (
           <MealRow
             key={recipe.id}
-            slot={draft ? 'Draft' : recipe.minutes > 0 ? `${recipe.minutes} min` : 'Any time'}
+            slot={getTime(recipe)}
             name={recipe.name}
             meta={(draft && getMissing(draft)) ?? `Serves ${recipe.serves}`}
             photo={recipe.photo}
@@ -81,7 +110,18 @@ export default function CookbookScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
+    gap: 10,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    // Each column has half of the 12pt gap on both sides.
+    marginHorizontal: -6,
+    rowGap: 16,
+  },
+  tile: {
+    width: '50%',
+    paddingHorizontal: 6,
   },
   empty: {
     paddingTop: 44,

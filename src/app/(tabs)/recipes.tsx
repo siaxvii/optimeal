@@ -1,31 +1,37 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { EmptyMessage } from '@/components/empty-message';
 import { FilterSheet } from '@/components/filter-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/ui/icon';
+import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { RecipeTile } from '@/components/ui/recipe-tile';
 import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
-import { recipes } from '@/constants/recipes';
 import { useOnboarding } from '@/hooks/use-onboarding';
-import { useTheme } from '@/hooks/use-theme';
 import { getNutritionView } from '@/hooks/use-week';
-import { filterRecipes, noFilters, recipeSearch, recipeTabs } from '@/lib/recipe-filters';
+import { kitchen } from '@/lib/kitchen';
+import { getTimeText } from '@/lib/recipe';
+import { filterRecipes, getRecipeTabs, noFilters, recipeSearch } from '@/lib/recipe-filters';
+import { plural } from '@/lib/week';
+
+/** How many recipes to add at a time. Hundreds of photos at once are slow on a phone. */
+const pageSize = 24;
 
 export default function RecipesScreen() {
-  const theme = useTheme();
   const { answers } = useOnboarding();
   const search = recipeSearch.useValue();
+  const { have } = kitchen.useValue();
   const [isFiltering, setIsFiltering] = useState(false);
+  const [shown, setShown] = useState(pageSize);
 
   const { showNumbers } = getNutritionView(answers);
-  const results = filterRecipes(recipes, answers, search);
+  const results = filterRecipes(answers, search);
   const isEmpty = results.length === 0;
   const query = search.query.trim();
 
@@ -68,6 +74,15 @@ export default function RecipesScreen() {
           )}
         </View>
 
+        {search.choosing && (
+          <ListRow
+            title={`Picking ${search.choosing.label}`}
+            detail="Open a recipe to use it"
+            action="Cancel"
+            onPress={() => recipeSearch.set({ choosing: null })}
+          />
+        )}
+
         {/* The same field in both layouts, so typing goes on when nothing matches. */}
         <TextField
           key="search"
@@ -93,57 +108,42 @@ export default function RecipesScreen() {
         />
 
         {isEmpty ? (
-          <View style={styles.empty}>
-            <Image
-              source={require('@/assets/images/welcome/tofu-stir-fry.png')}
-              style={styles.emptyPhoto}
-            />
-            <ThemedText type="titleM" themeColor="textHeading" style={styles.centered}>
-              {query ? `Nothing matches “${query}”` : 'Nothing matches your filters'}
-            </ThemedText>
-            <ThemedText type="bodyL" themeColor="textMuted" style={styles.centered}>
-              Check the spelling or remove a filter. Allergy filters stay on.
-            </ThemedText>
-          </View>
+          <EmptyMessage
+            photo={require('@/assets/images/welcome/tofu-stir-fry.png')}
+            title={query ? `Nothing matches “${query}”` : 'Nothing matches your filters'}
+            body="Check the spelling or remove a filter. Allergy filters stay on."
+          />
         ) : (
           <>
-            <View style={[styles.pantry, { backgroundColor: theme.brandPine }]}>
-              <View style={styles.title}>
-                <ThemedText type="labelL" themeColor="textOnDark">
-                  Cook with what you have
-                </ThemedText>
-                <ThemedText type="bodyM" themeColor="brandMint">
-                  Start with your fridge
-                </ThemedText>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={4}
-                onPress={() => router.push('/kitchen')}
-                style={({ pressed }) => [
-                  styles.pantryButton,
-                  { backgroundColor: theme.brandMint },
-                  pressed && styles.pressed,
-                ]}>
-                <ThemedText type="labelM" themeColor="brandPine">
-                  Add items
-                </ThemedText>
-              </Pressable>
-            </View>
+            <ListRow
+              icon="basket"
+              title="Cook with what you have"
+              detail={
+                have.length > 0
+                  ? `${plural(have.length, 'item')} in your kitchen`
+                  : 'Tell us what’s in your fridge'
+              }
+              action={have.length > 0 ? 'See' : 'Add'}
+              onPress={() => router.push('/kitchen')}
+            />
 
             <Tabs
-              options={recipeTabs}
+              scrolls
+              options={getRecipeTabs(answers)}
               value={search.tab}
-              onChange={(tab) => recipeSearch.set({ tab })}
+              onChange={(tab) => {
+                recipeSearch.set({ tab });
+                setShown(pageSize);
+              }}
             />
 
             <View style={styles.grid}>
-              {results.map((recipe) => (
+              {results.slice(0, shown).map((recipe) => (
                 <View key={recipe.id} style={styles.tile}>
                   <RecipeTile
                     name={recipe.name}
                     meta={[
-                      `${recipe.minutes} min`,
+                      getTimeText(recipe),
                       showNumbers && recipe.nutrition && `${recipe.nutrition.protein} g protein`,
                     ]
                       .filter(Boolean)
@@ -154,6 +154,12 @@ export default function RecipesScreen() {
                 </View>
               ))}
             </View>
+            {results.length > shown && (
+              <TextButton
+                label={`Show more of ${results.length} recipes`}
+                onPress={() => setShown(shown + pageSize)}
+              />
+            )}
           </>
         )}
       </Screen>
@@ -179,20 +185,6 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
   },
-  pantry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingLeft: 16,
-    paddingRight: 12,
-    borderRadius: 8,
-  },
-  pantryButton: {
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -203,20 +195,6 @@ const styles = StyleSheet.create({
   tile: {
     width: '50%',
     paddingHorizontal: 8,
-  },
-  empty: {
-    alignItems: 'center',
-    gap: 14,
-    paddingTop: 44,
-  },
-  emptyPhoto: {
-    width: 176,
-    height: 176,
-    borderRadius: 88,
-    opacity: 0.9,
-  },
-  centered: {
-    textAlign: 'center',
   },
   pressed: {
     opacity: 0.7,
