@@ -2,8 +2,7 @@ import type { Recipe, RecipeIngredient } from '@/lib/recipe';
 
 import { getFood, type FoodId } from './foods';
 
-// TODO: Replace with the real recipes once there is a recipe database. The lemon salmon bowl comes
-// from Figma. The other five are placeholders, and nobody has cooked them or checked their numbers.
+// The lemon salmon bowl comes from Figma. The other five are placeholders, and nobody has cooked them or checked their numbers.
 
 const item = (
   food: FoodId,
@@ -14,10 +13,11 @@ const item = (
 
 const water = (amount: string): RecipeIngredient => ({ id: 'water', name: 'Water', amount });
 
-export const recipes: Recipe[] = [
+const samples: Recipe[] = [
   {
     id: 'lemon-salmon-bowl',
     name: 'Lemon salmon bowl',
+    course: 'Main',
     photo: require('@/assets/images/welcome/salmon-bowl.png'),
     cuisine: 'Mediterranean',
     diets: ['Pescatarian', 'Halal', 'Kosher', 'Gluten free', 'Dairy free'],
@@ -172,10 +172,12 @@ export const recipes: Recipe[] = [
   {
     id: 'chicken-burrito-bowl',
     name: 'Chicken burrito bowl',
+    course: 'Main',
     photo: require('@/assets/images/welcome/chicken-burrito-bowl.png'),
     cuisine: 'Mexican',
     diets: ['Gluten free', 'Dairy free'],
     contains: ['FODMAPs'],
+    reheats: true,
     minutes: 35,
     handsOnMinutes: 20,
     serves: 2,
@@ -249,6 +251,7 @@ export const recipes: Recipe[] = [
   {
     id: 'shrimp-pesto-pasta',
     name: 'Shrimp pesto pasta',
+    course: 'Main',
     photo: require('@/assets/images/welcome/shrimp-pesto-pasta.png'),
     cuisine: 'Mediterranean',
     diets: ['Pescatarian'],
@@ -316,10 +319,12 @@ export const recipes: Recipe[] = [
   {
     id: 'sesame-tofu-stir-fry',
     name: 'Sesame tofu stir-fry',
+    course: 'Main',
     photo: require('@/assets/images/welcome/tofu-stir-fry.png'),
     cuisine: 'Japanese',
     diets: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal', 'Kosher', 'Dairy free'],
     contains: ['Soy', 'Wheat', 'Gluten', 'Sesame', 'FODMAPs'],
+    reheats: true,
     minutes: 25,
     handsOnMinutes: 20,
     serves: 2,
@@ -385,6 +390,7 @@ export const recipes: Recipe[] = [
   {
     id: 'egg-avocado-toast',
     name: 'Egg and avocado toast',
+    course: 'Breakfast',
     photo: require('@/assets/images/recipes/egg-avocado-toast.png'),
     diets: ['Vegetarian', 'Pescatarian', 'Halal', 'Kosher'],
     contains: ['Eggs', 'Wheat', 'Gluten', 'FODMAPs'],
@@ -441,9 +447,11 @@ export const recipes: Recipe[] = [
   {
     id: 'berry-yogurt-bowl',
     name: 'Berry yogurt bowl',
+    course: 'Breakfast',
     photo: require('@/assets/images/recipes/berry-yogurt-bowl.png'),
     diets: ['Vegetarian', 'Pescatarian', 'Halal', 'Kosher'],
     contains: ['Milk', 'Lactose', 'Gluten', 'FODMAPs'],
+    extras: ['Snack', 'Dessert'],
     minutes: 5,
     handsOnMinutes: 5,
     serves: 2,
@@ -477,3 +485,15 @@ export const recipes: Recipe[] = [
     ],
   },
 ];
+
+// About 740 recipes from TheMealDB, written by scripts/import-recipes.mjs. Loaded with require,
+// because TypeScript is slow at working out the type of such a large file.
+// The file is not in the repository, so without it the app only has the recipes above.
+let library: Recipe[] = [];
+try {
+  library = require('./library.json');
+} catch {
+  console.warn('Run "npm run recipes" to add the recipe library.');
+}
+
+export const recipes: Recipe[] = [...samples, ...library];

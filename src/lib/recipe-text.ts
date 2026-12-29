@@ -92,7 +92,16 @@ export type ImportedRecipe = {
 
 /** Makes a short title from the start of a step. */
 export function toStepTitle(text: string) {
-  const sentence = text.split(/[.!:;,]\s/)[0].replace(/[.!:;,]$/, '');
+  // "Meanwhile" and "In a large bowl" don't say what to do, so the title starts after them.
+  const action = text.replace(
+    /^(?:(?:meanwhile|in the meantime|first|firstly|next|then|now|finally|after that|(?:in|on|using) an? [^,.;:]{3,30}|in the same [^,.;:]{3,20})[,:]?\s+)(?=\S+\s+\S)/i,
+    (start) => (/[,:]\s+$/.test(start) || /^(then|now|next|finally)\s/i.test(start) ? '' : start)
+  );
+  const parts = action.split(/(?<=[.!:;,])\s+/);
+  // One word, such as "Add", needs what comes after it.
+  let sentence = parts[0];
+  if (!/\s/.test(sentence) && !/[.!]$/.test(sentence) && parts[1]) sentence += ` ${parts[1]}`;
+  sentence = sentence.replace(/[.!:;,]$/, '');
   if (sentence.length <= 40) return capitalize(sentence);
   const cut = sentence.slice(0, 40);
   return `${capitalize(cut.slice(0, cut.lastIndexOf(' ')))}…`;
@@ -274,4 +283,73 @@ export function scaleAmount(amount: string, factor: number) {
   // Nobody buys a third of an onion.
   const text = /^\s*whole/i.test(rest) ? String(Math.ceil(scaled - 1e-9)) : toFractionText(scaled);
   return `${text}${rest}`;
+}
+
+const teaspoons: Record<string, number> = { tsp: 1, tbsp: 3 };
+
+/** Adds up spoons, such as "1/2 tsp" and "1 tbsp". Other amounts are left out. */
+export function sumSpoons(amounts: string[], factors: number[]) {
+  const total = amounts.reduce((sum, amount, index) => {
+    const match = new RegExp(String.raw`^(${number})\s*(tsp|tbsp)$`).exec(amount);
+    return match ? sum + toNumber(match[1]) * teaspoons[match[2]] * factors[index] : sum;
+  }, 0);
+  if (total <= 0) return '';
+  return total < 3 ? `${toFractionText(total)} tsp` : `${toFractionText(total / 3)} tbsp`;
+}
+
+type Unit = { name: string; many?: string; size: number };
+const unitNames: [RegExp, Unit][] = [
+  [/^kg\b|^kilo/i, { name: 'g', size: 1000 }],
+  [/^(g|grams?)\b/i, { name: 'g', size: 1 }],
+  [/^(l|lit(?:re|er)s?)\b/i, { name: 'ml', size: 1000 }],
+  [/^ml\b/i, { name: 'ml', size: 1 }],
+  [/^(lbs?|pounds?)\b/i, { name: 'oz', size: 16 }],
+  [/^(oz|ounces?)\b/i, { name: 'oz', size: 1 }],
+  [/^tbsp\b/i, { name: 'tsp', size: 3 }],
+  [/^tsp\b/i, { name: 'tsp', size: 1 }],
+  [/^cups?\b/i, { name: 'cup', many: 'cups', size: 1 }],
+  [/^cloves?\b/i, { name: 'clove', many: 'cloves', size: 1 }],
+  [/^(cans?|tins?)\b/i, { name: 'can', many: 'cans', size: 1 }],
+  [/^slices?\b/i, { name: 'slice', many: 'slices', size: 1 }],
+  [/^sprigs?\b/i, { name: 'sprig', many: 'sprigs', size: 1 }],
+  [/^(bunch|bunches)\b/i, { name: 'bunch', many: 'bunches', size: 1 }],
+  [/^(sticks?|stalks?)\b/i, { name: 'stick', many: 'sticks', size: 1 }],
+  [/^(pinch|dash|splash|sprig|drizzle)/i, { name: '', size: 0 }],
+];
+const wholeUnit: Unit = { name: 'whole', size: 1 };
+
+function formatTotal(name: string, total: number, many = name) {
+  if (name === 'g' || name === 'ml') {
+    const [large, unit] = name === 'g' ? ['kg', 'g'] : ['l', 'ml'];
+    const rounded = Math.ceil(total / 5) * 5;
+    return rounded >= 1000 ? `${Math.round(rounded / 100) / 10} ${large}` : `${rounded} ${unit}`;
+  }
+  if (name === 'oz') return total >= 16 ? `${toFractionText(total / 16)} lb` : `${toFractionText(total)} oz`;
+  if (name === 'tsp') return total < 3 ? `${toFractionText(total)} tsp` : `${toFractionText(total / 3)} tbsp`;
+  if (name === 'cup') return `${toFractionText(total)} ${total > 1 ? many : name}`;
+  const count = Math.ceil(total - 1e-9);
+  return `${count} ${count > 1 ? many : name}`;
+}
+
+/** Adds up amounts for the shopping list: "200 g", "1 kg" and "2 tbsp" are "1.2 kg + 2 tbsp". */
+export function sumAmounts(amounts: string[], factors: number[]) {
+  const totals = new Map<string, { total: number; many?: string }>();
+  amounts.forEach((amount, index) => {
+    for (const part of amount.split(' + ')) {
+      const fruit = /^(?:the )?(?:juice|zest).*\bof (\d+(?:\/\d+)?|one|a)\b/i.exec(part);
+      const match = new RegExp(String.raw`^(${number})(?:\s*(?:-|–|to)\s*${number})?\s*(.*)$`).exec(part);
+      if (!fruit && !match) continue;
+      const value = fruit
+        ? /^\d/.test(fruit[1]) ? toNumber(fruit[1]) : 1
+        : toNumber((match as RegExpExecArray)[1]);
+      const rest = match?.[2] ?? '';
+      const unit = (!fruit && unitNames.find(([pattern]) => pattern.test(rest))?.[1]) || wholeUnit;
+      if (unit.size === 0 || !Number.isFinite(value)) continue;
+      const before = totals.get(unit.name)?.total ?? 0;
+      totals.set(unit.name, { total: before + value * unit.size * factors[index], many: unit.many });
+    }
+  });
+  const text = [...totals].map(([name, { total, many }]) => formatTotal(name, total, many)).join(' + ');
+  // Such as "handful", which only says something for one recipe.
+  return text || (amounts.length === 1 && !/taste|serve|required|garnish|topping/i.test(amounts[0]) ? amounts[0] : '');
 }

@@ -11,6 +11,7 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { useCookingRecipe } from '@/hooks/use-cooking-recipe';
+import { getTimeText } from '@/lib/recipe';
 import { cooking, toggleTicked } from '@/lib/cooking';
 
 const tabs = ['Ingredients', 'Steps'] as const;
@@ -22,9 +23,10 @@ export default function MethodOverviewScreen() {
 
   if (!recipe) return <NotFound what="recipe" />;
 
-  const { id, minutes, handsOnMinutes, serves } = recipe;
+  const { id, handsOnMinutes, isEstimated, serves } = recipe;
+  const total = getTimeText(recipe);
   const time = [
-    minutes > 0 && `${minutes} min total`,
+    total && `${total} total`,
     handsOnMinutes && `${handsOnMinutes} min hands-on`,
   ].filter(Boolean);
 
@@ -44,7 +46,7 @@ export default function MethodOverviewScreen() {
         {recipe.name}
       </ThemedText>
       <ThemedText type="bodyM" themeColor="textMuted">
-        {time.length > 0 ? `${time.join(', ')}. ` : ''}Serves {serves}.
+        {time.length > 0 ? `${time.join(', ')}. ` : ''}Serves {isEstimated ? 'about ' : ''}{serves}.
       </ThemedText>
       <Tabs options={tabs} value={tab} onChange={setTab} />
       {tab === 'Steps' ? (

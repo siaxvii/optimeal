@@ -26,10 +26,13 @@ import { getNutritionView, useWeek } from '@/hooks/use-week';
 import { joinNames } from '@/lib/allergens';
 import { cookbook, deleteOwnRecipe, startEditing, toggleSaved } from '@/lib/cookbook';
 import { cooking, toggleTicked } from '@/lib/cooking';
-import { goBack } from '@/lib/navigation';
+import { goBack, openWeek } from '@/lib/navigation';
+import { showNotice } from '@/lib/notice';
+import { setMeal } from '@/lib/planner';
 import { describeRecipe, getShoppable, type RecipeIngredient } from '@/lib/recipe';
-import { getConflicts } from '@/lib/recipe-filters';
+import { getConflicts, recipeSearch } from '@/lib/recipe-filters';
 import { addToList, useShopping } from '@/lib/shopping';
+import { canPlan } from '@/lib/week';
 
 const tabs = ['Ingredients', 'Steps'] as const;
 
@@ -78,6 +81,7 @@ export default function RecipeScreen() {
   const { ticked } = cooking.useValue();
   const { key } = useWeek();
   const { added } = useShopping(key);
+  const { choosing } = recipeSearch.useValue();
   const [tab, setTab] = useState<(typeof tabs)[number]>('Ingredients');
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -107,6 +111,15 @@ export default function RecipeScreen() {
     setIsDeleting(false);
     goBack('/cookbook');
     deleteOwnRecipe(id);
+  };
+
+  const isChoosing = choosing !== null && from === undefined;
+  const handleChoose = () => {
+    if (!choosing) return;
+    setMeal(choosing.week, choosing.key, id);
+    recipeSearch.set({ choosing: null });
+    openWeek();
+    showNotice(`${recipe.name} is on for ${choosing.label}.`);
   };
 
   const renderRow = (item: RecipeIngredient, compact: boolean) => (
@@ -151,17 +164,25 @@ export default function RecipeScreen() {
       footerStyle={{ paddingTop: 14, backgroundColor: theme.bgSurface }}
       footer={
         <>
-          <PrimaryButton
-            label="Start cooking"
-            disabled={recipe.steps.length === 0}
-            onPress={() => router.push(`/cook/${id}`)}
-          />
+          {isChoosing ? (
+            <PrimaryButton
+              label={`Use for ${choosing.label}`}
+              disabled={!canPlan(recipe, answers)}
+              onPress={handleChoose}
+            />
+          ) : (
+            <PrimaryButton
+              label="Start cooking"
+              disabled={recipe.steps.length === 0}
+              onPress={() => router.push(`/cook/${id}`)}
+            />
+          )}
           {listButton}
         </>
       }>
       <View style={[styles.hero, { backgroundColor: theme.bgMint }]}>
         {recipe.photo ? <Image source={recipe.photo} style={StyleSheet.absoluteFill} /> : null}
-        <View style={[styles.heroButtons, { top: Math.max(insets.top + 5, 16) }]}>
+        <View style={[styles.heroButtons, { top: Math.max(insets.top, 12) + 12 }]}>
           <RoundButton icon="back" label="Back" onPress={() => goBack('/recipes')} />
           <RoundButton
             icon="bookmark"
@@ -189,6 +210,13 @@ export default function RecipeScreen() {
           />
         )}
 
+        {source?.library && conflicts.length === 0 && answers.neverInclude.length > 0 && (
+          <Banner
+            title="Check the labels"
+            body={`We found no ${joinNames(answers.neverInclude, 'or')} here, but we only read the names of the ingredients.`}
+          />
+        )}
+
         {showNumbers && nutrition && (
           <View style={styles.macros}>
             <MacroStat value={String(nutrition.kcal)} label="kcal" />
@@ -196,6 +224,11 @@ export default function RecipeScreen() {
             <MacroStat value={`${nutrition.carbs} g`} label="Carbs" />
             <MacroStat value={`${nutrition.fat} g`} label="Fat" />
           </View>
+        )}
+        {showNumbers && nutrition && recipe.isEstimated && (
+          <ThemedText type="caption" themeColor="textMuted">
+            Per serving, estimated from the ingredients
+          </ThemedText>
         )}
 
         <Tabs options={tabs} value={tab} onChange={setTab} />
@@ -229,7 +262,13 @@ export default function RecipeScreen() {
         {source && (
           <ListRow
             title={`From ${source.site}`}
-            detail={source.author ? `By ${source.author}` : 'The original recipe'}
+            detail={
+              source.library
+                ? `Recipe and photo through ${source.library}`
+                : source.author
+                  ? `By ${source.author}`
+                  : 'The original recipe'
+            }
             action="Open"
             onPress={() => WebBrowser.openBrowserAsync(source.url)}
           />

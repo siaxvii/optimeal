@@ -96,16 +96,30 @@ export function addIngredientLine(draft: DraftRecipe, line: string): DraftRecipe
 
 const words = (text: string) => text.toLowerCase().match(/[a-z]{3,}/g) ?? [];
 
+const toStem = (word: string) => word.replace(/(tomato|potato)es$/, '$1').replace(/s$/, '');
+
 /** Finds the ingredients that a step talks about. */
-function findUses(step: string, ingredients: DraftRecipe['ingredients']) {
-  const stems = new Set(words(step).map((word) => word.replace(/s$/, '')));
-  return ingredients
-    .filter(({ name }) => {
-      // The last word before a comma is usually the food: "Yellow onion, diced".
-      const main = words(name.split(',')[0]).at(-1);
-      return main !== undefined && stems.has(main.replace(/s$/, ''));
+export function findUses<T extends AmountRow & { id: string }>(step: string, ingredients: T[]) {
+  const stems = new Set(words(step).map(toStem));
+  const rows = ingredients.map((item) => {
+    // The last word before a comma is usually the food: "Yellow onion, diced".
+    const name = words(item.name.split(',')[0]).map(toStem);
+    const main = name.at(-1);
+    return {
+      item,
+      main,
+      isNamed: main !== undefined && stems.has(main),
+      // "Red pepper" is certain when the step says "red" too.
+      isCertain: name.length === 1 || name.slice(0, -1).some((word) => stems.has(word)),
+    };
+  });
+  return rows
+    .filter(({ main, isNamed, isCertain }) => {
+      if (!isNamed || isCertain) return isNamed;
+      // "The sauce" is mostly what is in the pan, not a bottle. "Pepper" is the one called just that.
+      return main !== 'sauce' && !rows.some((row) => row.main === main && row.isCertain);
     })
-    .map((item) => item.id);
+    .map(({ item }) => item.id);
 }
 
 export function toDraft(imported: ImportedRecipe, source?: Recipe['source']): DraftRecipe {
@@ -187,6 +201,7 @@ export function toRecipe(draft: DraftRecipe, getPhoto: (photo: string) => string
     photo: draft.photo && getPhoto(draft.photo),
     diets: [],
     contains: [],
+    course: 'Main',
     minutes: parseMinutes(draft.minutes) ?? 0,
     serves: parseServings(draft.servings) ?? 1,
     ingredients: draft.ingredients,

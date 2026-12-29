@@ -17,6 +17,11 @@ const photos = {
   garlic: require('@/assets/images/foods/garlic.png'),
   carrots: require('@/assets/images/foods/carrots.png'),
   oliveOil: require('@/assets/images/foods/olive-oil.png'),
+  salt: require('@/assets/images/foods/salt.png'),
+  blackPepper: require('@/assets/images/foods/black-pepper.png'),
+  garlicPowder: require('@/assets/images/foods/garlic-powder.png'),
+  smokedPaprika: require('@/assets/images/foods/smoked-paprika.png'),
+  cumin: require('@/assets/images/foods/cumin.png'),
 } satisfies Record<string, ImageProps['source']>;
 
 export const shoppingSections = [
@@ -80,11 +85,11 @@ export const foods = {
   pesto: { name: 'Pesto', shopName: 'Basil pesto', section: 'Grains and cans', unit: ['jar', 'jars'], step: 1 },
   parmesan: { name: 'Parmesan', shopName: 'Parmesan', section: 'Dairy and eggs', unit: oz, step: 1 },
   oliveOil: pantry('Olive oil', photos.oliveOil),
-  salt: pantry('Salt'),
-  blackPepper: pantry('Black pepper'),
-  smokedPaprika: pantry('Smoked paprika'),
-  garlicPowder: pantry('Garlic powder'),
-  cumin: pantry('Cumin'),
+  salt: pantry('Salt', photos.salt),
+  blackPepper: pantry('Black pepper', photos.blackPepper),
+  smokedPaprika: pantry('Smoked paprika', photos.smokedPaprika),
+  garlicPowder: pantry('Garlic powder', photos.garlicPowder),
+  cumin: pantry('Cumin', photos.cumin),
   chiliPowder: pantry('Chili powder'),
   chiliFlakes: pantry('Chili flakes'),
   soySauce: pantry('Soy sauce'),
