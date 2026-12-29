@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/back-button';
 import { column, Screen } from '@/components/screen';
@@ -11,6 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import { foodIds, getFood, type FoodId } from '@/constants/foods';
 import { Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTopInset } from '@/hooks/use-top-inset';
 import { kitchen } from '@/lib/kitchen';
 
 // Everyone is assumed to have oil and seasonings, so they are not asked about.
@@ -53,7 +53,7 @@ function PickRow({ id, selected, onPress }: { id: FoodId; selected: boolean; onP
 
 export default function KitchenScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const { have } = kitchen.useValue();
   const [query, setQuery] = useState('');
 
@@ -74,7 +74,7 @@ export default function KitchenScreen() {
       statusBar="light"
       contentStyle={styles.content}
       header={
-        <View style={{ backgroundColor: theme.brandPine, paddingTop: Math.max(insets.top, 16) }}>
+        <View style={{ backgroundColor: theme.brandPine, paddingTop: top }}>
           <View style={styles.header}>
             <BackButton fallback="/recipes" color="textOnDark" />
             <ThemedText type="displayL" themeColor="textOnDark" accessibilityRole="header">

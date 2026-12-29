@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/themed-view';
 import type { ThemeColor } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTopInset } from '@/hooks/use-top-inset';
 
 /** Keeps the phone layout on tablets and the web. */
 export const column = { width: '100%', maxWidth: 480, alignSelf: 'center' } as const;
@@ -46,6 +47,7 @@ export function Screen({
   bottomInset = true,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const colorScheme = useColorScheme();
   const bottom = bottomInset ? Math.max(insets.bottom, 12) : 0;
 
@@ -55,7 +57,7 @@ export function Screen({
       style={styles.screen}>
       <ThemedView
         type={background}
-        style={[styles.screen, topInset && { paddingTop: Math.max(insets.top, 16) }]}>
+        style={[styles.screen, topInset && { paddingTop: top }]}>
         <StatusBar style={statusBar ?? (colorScheme === 'dark' ? 'light' : 'dark')} />
         {header}
         <ScrollView

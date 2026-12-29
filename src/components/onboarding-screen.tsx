@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Icon } from '@/components/ui/icon';
 import { OnboardingHeader } from '@/components/ui/onboarding-header';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTopInset } from '@/hooks/use-top-inset';
 
 type OnboardingScreenProps = {
   title: string;
@@ -39,6 +40,7 @@ export function OnboardingScreen({
   footer,
 }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const colorScheme = useColorScheme();
 
   const handleBack = () => {
@@ -50,7 +52,7 @@ export function OnboardingScreen({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'android' ? 'padding' : undefined}
       style={styles.screen}>
-      <ThemedView type="bgCanvas" style={[styles.screen, { paddingTop: Math.max(insets.top, 16) }]}>
+      <ThemedView type="bgCanvas" style={[styles.screen, { paddingTop: top }]}>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
         {step !== undefined && (
           <View style={styles.header}>
