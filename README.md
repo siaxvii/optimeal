@@ -32,9 +32,20 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 
 ### Plan the week
 
-- Breakfast, lunch and dinner for seven days, checked against your diet and allergies
+<p>
+  <img src="docs/screenshots/lock.jpg" width="24%" alt="Locking meals to keep while the rest is planned again" />
+  <img src="docs/screenshots/prep.jpg" width="24%" alt="Choosing meal prep days and how often meals repeat" />
+  <img src="docs/screenshots/holiday.jpg" width="24%" alt="Holiday mode with hosting, away and easy weeks" />
+</p>
+
+- Breakfast, lunch and dinner for seven days, plus snacks and desserts if you want them, checked against your diet and allergies
 - Daily calories and macros compared with your targets
-- Preferences you can change at any time
+- Swap, skip or save any meal, or lock the ones you love and plan the rest again
+- **Meal prep:** pick your prep days and get one cooking plan, with labels to print for the containers
+- **Holiday mode:** cook for guests and their allergies, pause while you're away, or have an easy week
+- Cuisines, ingredients to never use, and a low FODMAP phase with a check-in date
+- When few recipes fit, a choice of which filter to loosen. Allergies are never loosened.
+- The planned week stays readable offline
 
 ### Find and cook recipes
 
@@ -45,7 +56,9 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
   <img src="docs/screenshots/matches.jpg" width="24%" alt="Recipes ranked by ingredients you have" />
 </p>
 
-- Search by recipe or ingredient, with filters for diet, cuisine, protein and time
+- More than 700 recipes from [TheMealDB](https://www.themealdb.com), added with one command (see [Quickstart](#quickstart))
+- Search by recipe or ingredient, with tabs such as High protein, Quick, Low carb, Seafood and Desserts, and filters for diet, cuisine, protein and time
+- Calories and macros for each recipe. For recipes from TheMealDB, they are estimated from the ingredients.
 - **Raid your fridge:** pick what you have and see the best matches, with what's still missing
 - One step on screen at a time, with photos, timers and tips for telling when food is done
 - Ingredient swaps that update the steps and timer, checked against your allergies
@@ -63,9 +76,19 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 
 ### Shop once
 
+<p>
+  <img src="docs/screenshots/stores.jpg" width="24%" alt="Stores to order from, with H-E-B first in Texas" />
+  <img src="docs/screenshots/aisle.jpg" width="24%" alt="Checklist for one aisle" />
+</p>
+
 - Ingredients added up across the week, scaled to your household and rounded to amounts you can buy
 - Items sorted by aisle, with progress as you fill the basket
-- Extra ingredients added from any recipe
+- Extra ingredients added from any recipe, and items you type in
+- A cupboard check, so you only buy the seasonings and oils that ran out
+- Servings you can change for the week, with amounts that follow
+- **Order from a store:** enter a ZIP code to see chains in your state, such as H-E-B in Texas. OptiMeal copies the list and opens the store's site, with Instacart as the last option.
+- **Shop in person:** a checklist that goes aisle by aisle
+- **Share the list** with whoever is going
 
 ### Accessibility
 
@@ -110,7 +133,15 @@ You need [Node.js](https://nodejs.org) (LTS), a free [Supabase](https://supabase
 
 3. In the Supabase dashboard, open the SQL Editor and run [the migration](supabase/migrations/20261228000000_onboarding_answers.sql) once. It creates the table for saved answers. Without it, the app still works and answers stay on the device.
 
-4. Start the app:
+4. Add the recipe library:
+
+   ```bash
+   npm run recipes
+   ```
+
+   This downloads the recipes from TheMealDB into `src/constants/library.json`, which Git ignores. Without it, the app runs with six sample recipes.
+
+5. Start the app:
 
    ```bash
    npx expo start
@@ -134,10 +165,11 @@ src/
   app/           Screens. Each file is a route.
   components/    Shared layouts, sheets and cards
     ui/          Design system components
-  constants/     Colors, text styles, foods and sample recipes
+  constants/     Colors, text styles, foods, stores and sample recipes
   figma/         Code Connect files
   hooks/         Shared React hooks
   lib/           Planning, allergy, shopping, cookbook and sync logic
+scripts/         Recipe import and nutrition estimates
 supabase/
   migrations/    Database setup
 ```
@@ -146,10 +178,12 @@ supabase/
 
 OptiMeal is in active development and isn't in the app stores yet.
 
-- **Recipes:** plans use six sample recipes for now, so meals repeat. The recipes and their nutrition numbers haven't been kitchen-tested.
-- **Coming soon:** swapping a planned meal, checking pantry items and ordering groceries.
+- **Recipes:** nutrition, cooking times and most serving sizes are estimates for recipes from TheMealDB, and they have no photos for each step. There are no vegan breakfasts yet.
+- **TheMealDB:** its free key is for development and education. Publishing in an app store needs a [supporter key](https://www.themealdb.com/api.php).
+- **Ordering:** the app isn't connected to any store. It copies the list and opens the store's site. Stores are matched by state, so check that yours delivers to you.
+- **Planning:** only the current week can be planned.
 - **Sign-in:** email works. Apple and Google aren't connected yet.
 - **Comfort settings:** larger text, higher contrast and reading steps aloud are remembered, but don't change the app yet.
 - **Link import:** works best in the phone app. In a browser, most recipe sites block it, so paste the text instead.
-- **Sync:** onboarding answers sync to your account. The cookbook, notes, shopping basket and fridge stay on one device.
+- **Sync:** onboarding answers sync to your account. The week plan, cookbook, notes, shopping basket and fridge stay on one device.
 - **Food safety:** allergy checks read recipe labels and ingredient names, so they can't guarantee a product is safe. Always check the package.
