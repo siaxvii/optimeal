@@ -1,19 +1,27 @@
 import { getFood, type FoodId } from '@/constants/foods';
 
-import type { Recipe } from './recipe';
+import { getShoppable, type Recipe, type RecipeIngredient } from './recipe';
 import { createStore } from './store';
 
-/** What the person has at home. */
-export const kitchen = createStore<{ have: FoodId[] }>({ have: [] }, 'kitchen');
+/** What the person has at home. The cupboard is for seasonings and oils, ticked last time. */
+export const kitchen = createStore<{ have: FoodId[]; cupboard: string[] }>(
+  { have: [], cupboard: [] },
+  'kitchen'
+);
 
-const isPantry = (food?: FoodId) => food !== undefined && getFood(food).section === 'Pantry';
+const getSection = ({ food, aisle }: RecipeIngredient) => (food ? getFood(food).section : aisle);
 
 /** Compares a recipe with the kitchen. Seasonings and oils are not counted. */
 export function matchRecipe(recipe: Recipe, have: FoodId[]) {
-  const needed = recipe.ingredients.filter((item) => item.food && !isPantry(item.food));
-  const missing = needed.filter((item) => !have.includes(item.food as FoodId));
+  const needed = getShoppable(recipe).filter((item) => {
+    const section = getSection(item);
+    return section !== undefined && section !== 'Pantry';
+  });
+  const missing = needed.filter((item) => !item.food || !have.includes(item.food));
   return { recipe, needed: needed.length, missing };
 }
+
+const maxMatches = 20;
 
 /** Best match first. Recipes that use nothing from the kitchen are left out. */
 export function findMatches(recipes: Recipe[], have: FoodId[]) {
@@ -21,7 +29,8 @@ export function findMatches(recipes: Recipe[], have: FoodId[]) {
   return recipes
     .map((recipe) => matchRecipe(recipe, have))
     .filter((match) => match.missing.length < match.needed)
-    .sort((a, b) => share(a) - share(b));
+    .sort((a, b) => share(a) - share(b))
+    .slice(0, maxMatches);
 }
 
 /** The ids to tick on the recipe: everything that is not missing. */

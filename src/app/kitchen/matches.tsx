@@ -7,19 +7,18 @@ import { column, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TextButton } from '@/components/ui/text-button';
 import { getFood } from '@/constants/foods';
-import { recipes } from '@/constants/recipes';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useTheme } from '@/hooks/use-theme';
 import { setTicked } from '@/lib/cooking';
 import { findMatches, getTickedFromKitchen, kitchen } from '@/lib/kitchen';
-import { fitsNeeds } from '@/lib/recipe-filters';
+import { getSafeRecipes } from '@/lib/recipe-filters';
 
 export default function MatchesScreen() {
   const theme = useTheme();
   const { answers } = useOnboarding();
   const { have } = kitchen.useValue();
   const matches = findMatches(
-    recipes.filter((recipe) => fitsNeeds(recipe, answers)),
+    getSafeRecipes(answers),
     have
   );
 
@@ -84,6 +83,7 @@ export default function MatchesScreen() {
               {missing.length === 0
                 ? 'You have everything'
                 : `Still needs ${missing
+                    
                     .map((item) => (item.food ? getFood(item.food).name : item.name).toLowerCase())
                     .join(', ')}`}
             </ThemedText>
