@@ -58,8 +58,9 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 
 - More than 700 recipes from [TheMealDB](https://www.themealdb.com), added with one command (see [Quickstart](#quickstart))
 - Search by recipe or ingredient, with tabs such as High protein, Quick, Low carb, Seafood and Desserts, and filters for diet, cuisine, protein and time
+- 13 diets, including keto, carnivore, paleo, Mediterranean, halal and kosher, worked out from the ingredients
 - Calories and macros for each recipe. For recipes from TheMealDB, they are estimated from the ingredients.
-- **Raid your fridge:** pick what you have and see the best matches, with what's still missing
+- **Raid your fridge:** pick what you have from more than 600 ingredients and see the best matches, with what's still missing
 - One step on screen at a time, with photos, timers and tips for telling when food is done
 - Ingredient swaps that update the steps and timer, checked against your allergies
 - A screen that stays awake while you cook
@@ -67,9 +68,12 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 
 ### Keep your own recipes
 
-<img src="docs/screenshots/add.jpg" width="24%" alt="Ways to add a recipe" />
+<p>
+  <img src="docs/screenshots/cookbook.jpg" width="24%" alt="Saved recipes in the cookbook" />
+  <img src="docs/screenshots/add.jpg" width="24%" alt="Ways to add a recipe" />
+</p>
 
-- Bookmark recipes in your cookbook
+- **Cookbook:** save any recipe with one tap on its photo, and find it again here
 - Add your own by pasting a link, pasting the text, or typing it in
 - Pasted text is sorted into ingredients and steps for you to check
 - Photos, step timers, drafts, editing and allergy warnings for your own recipes
@@ -79,6 +83,7 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 <p>
   <img src="docs/screenshots/stores.jpg" width="24%" alt="Stores to order from, with H-E-B first in Texas" />
   <img src="docs/screenshots/aisle.jpg" width="24%" alt="Checklist for one aisle" />
+  <img src="docs/screenshots/done.jpg" width="24%" alt="The screen after shopping, with the next meal" />
 </p>
 
 - Ingredients added up across the week, scaled to your household and rounded to amounts you can buy
@@ -89,12 +94,18 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 - **Order from a store:** enter a ZIP code to see chains in your state, such as H-E-B in Texas. OptiMeal copies the list and opens the store's site, with Instacart as the last option.
 - **Shop in person:** a checklist that goes aisle by aisle
 - **Share the list** with whoever is going
+- A finish screen that shows what's still left to get, or that you're done and what to cook next
 
 ### Accessibility
 
+<p>
+  <img src="docs/screenshots/settings.jpg" width="24%" alt="Settings with light, dark and match my phone" />
+  <img src="docs/screenshots/week-dark.jpg" width="24%" alt="The week plan in dark mode" />
+</p>
+
 - Labels, roles and selected states for screen readers
 - Animations that respect the reduced motion setting
-- Light and dark color themes (the app opens in light mode for now)
+- Light and dark mode, picked in Settings or matched to the phone
 
 ## Tech stack
 
@@ -178,7 +189,7 @@ supabase/
 
 OptiMeal is in active development and isn't in the app stores yet.
 
-- **Recipes:** nutrition, cooking times and most serving sizes are estimates for recipes from TheMealDB, and they have no photos for each step. There are no vegan breakfasts yet.
+- **Recipes:** nutrition, cooking times and most serving sizes are estimates for recipes from TheMealDB, and they have no photos for each step. Diets are worked out from the ingredients, so check the label if it matters for your health or faith. Some diets have few recipes: 18 for carnivore, and no breakfasts for carnivore or vegan yet.
 - **TheMealDB:** its free key is for development and education. Publishing in an app store needs a [supporter key](https://www.themealdb.com/api.php).
 - **Ordering:** the app isn't connected to any store. It copies the list and opens the store's site. Stores are matched by state, so check that yours delivers to you.
 - **Planning:** only the current week can be planned.
