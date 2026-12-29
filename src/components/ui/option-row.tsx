@@ -9,16 +9,24 @@ type OptionRowProps = {
   title: string;
   detail?: string;
   selected?: boolean;
+  /** Use radio when only one can be picked, and button when a tap moves on. */
+  role?: 'checkbox' | 'radio' | 'button';
   onPress?: () => void;
 };
 
-export function OptionRow({ title, detail, selected = false, onPress }: OptionRowProps) {
+export function OptionRow({
+  title,
+  detail,
+  selected = false,
+  role = 'checkbox',
+  onPress,
+}: OptionRowProps) {
   const theme = useTheme();
 
   return (
     <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={role}
+      aria-checked={role === 'button' ? undefined : selected}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,

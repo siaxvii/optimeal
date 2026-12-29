@@ -17,7 +17,7 @@ export function ToggleRow({ title, detail, on, onChange }: ToggleRowProps) {
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={() => onChange?.(!on)}
       style={styles.row}>
       <View style={styles.text}>

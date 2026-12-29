@@ -15,7 +15,7 @@ export function TabItem({ label, selected = false, onPress }: TabItemProps) {
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={onPress}
       style={styles.tab}>
       <ThemedText type="labelM" themeColor={selected ? 'textInk' : 'textMuted'}>

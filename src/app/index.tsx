@@ -11,8 +11,8 @@ import { Brand, BrandFonts, Spacing, Typography } from '@/constants/theme';
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
-  // TODO: Send these to onboarding and sign-in once those screens exist.
-  const handleGetStarted = () => router.replace('/home');
+  const handleGetStarted = () => router.push('/onboarding/account');
+  // TODO: Sign in first, then open the week plan.
   const handleSignIn = () => router.replace('/home');
 
   return (

@@ -41,7 +41,7 @@ export function TabBar({ active, onChange }: TabBarProps) {
           <Pressable
             key={name}
             accessibilityRole="tab"
-            accessibilityState={{ selected: name === active }}
+            aria-selected={name === active}
             onPress={() => onChange?.(name)}
             style={styles.tab}>
             <Icon name={icon} color={color} />
