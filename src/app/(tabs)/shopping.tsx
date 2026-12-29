@@ -1,37 +1,61 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AddItemSheet } from '@/components/add-item-sheet';
+import { EmptyMessage } from '@/components/empty-message';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { BasketProgress } from '@/components/ui/basket-progress';
 import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { ShoppingRow } from '@/components/ui/shopping-row';
-import { useOnboarding } from '@/hooks/use-onboarding';
-import { useFindRecipe } from '@/hooks/use-recipe';
-import { useWeek } from '@/hooks/use-week';
-import { showNotice } from '@/lib/notice';
-import { buildShoppingList, removeFromList, toggleInBasket, useShopping } from '@/lib/shopping';
-import { getPeople } from '@/lib/week';
-
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
+import { TextButton } from '@/components/ui/text-button';
+import { useShoppingList } from '@/hooks/use-shopping-list';
+import { removeFromList, toggleInBasket, updateShopping } from '@/lib/shopping';
+import { plural } from '@/lib/week';
 
 export default function ShoppingScreen() {
-  const { answers } = useOnboarding();
-  const { plan, key } = useWeek();
-  const { basket, added } = useShopping(key);
-  const findRecipe = useFindRecipe();
+  const { key, basket, sections, items, pantry, cupboard, extras, people, mealCount } =
+    useShoppingList();
+  const [isAdding, setIsAdding] = useState(false);
+  /** What was checked before "Uncheck all", so a wrong tap can be undone. */
+  const [cleared, setCleared] = useState<string[]>([]);
+  const addSheet = isAdding && <AddItemSheet week={key} onClose={() => setIsAdding(false)} />;
 
-  // A recipe can be deleted after it was added.
-  const extras = Object.entries(added).flatMap(([id, ingredientIds]) => {
-    const recipe = findRecipe(id);
-    return recipe ? [{ recipe, ingredientIds }] : [];
-  });
-  const { sections, pantryCount } = buildShoppingList(plan, extras, getPeople(answers));
+  if (items.length === 0 && pantry.length === 0) {
+    return (
+      <Screen
+        bottomInset={false}
+        footer={
+          <>
+            <PrimaryButton
+              label="Plan my week"
+              onPress={() => router.push('/onboarding/generating')}
+            />
+            <TextButton label="Add an item" onPress={() => setIsAdding(true)} />
+          </>
+        }>
+        <EmptyMessage
+          photo={require('@/assets/images/welcome/chicken-burrito-bowl.png')}
+          title="Nothing to buy yet"
+          body="Plan a week and your ingredients show up here, added up and sorted by aisle."
+        />
+        {addSheet}
+      </Screen>
+    );
+  }
 
-  const items = sections.flatMap((section) => section.items);
   const inBasket = items.filter((item) => basket.includes(item.id)).length;
-  const meals = plan.flatMap((day) => Object.values(day)).filter(Boolean).length;
+  const basketAction = inBasket > 0 ? 'Uncheck all' : cleared.length > 0 ? 'Undo' : undefined;
+  const handleBasket = () => {
+    const isUndo = inBasket === 0;
+    setCleared(isUndo ? [] : basket);
+    updateShopping(key, () => ({ basket: isUndo ? cleared : [] }));
+  };
+  const checked = [...(cupboard?.have ?? []), ...(cupboard?.buy ?? [])];
+  const unchecked = pantry.filter(({ id }) => !checked.includes(id)).length;
+  const toBuy = pantry.filter(({ id }) => cupboard?.buy.includes(id)).length;
 
   return (
     <Screen
@@ -40,11 +64,7 @@ export default function ShoppingScreen() {
       footerStyle={styles.footer}
       footer={
         items.length > 0 ? (
-          <PrimaryButton
-            label="Get groceries"
-            // TODO: Open How To Shop (S2 in Figma) once it exists.
-            onPress={() => showNotice('Ordering groceries is coming soon.')}
-          />
+          <PrimaryButton label="Get groceries" onPress={() => router.push('/shop')} />
         ) : undefined
       }>
       <View>
@@ -52,19 +72,33 @@ export default function ShoppingScreen() {
           Shopping list
         </ThemedText>
         <ThemedText type="bodyM" themeColor="textMuted">
-          {items.length > 0
-            ? `Everything for your ${plural(meals + extras.length, 'meal')}, added up`
-            : 'Plan some meals and we’ll write the list'}
+          {mealCount > 0
+            ? `Everything for your ${plural(mealCount, 'meal')}, added up`
+            : 'The items you added'}
         </ThemedText>
       </View>
-      {items.length > 0 && <BasketProgress inBasket={inBasket} total={items.length} />}
-      {pantryCount > 0 && (
+      {items.length > 0 && (
+        <BasketProgress
+          inBasket={inBasket}
+          total={items.length}
+          action={basketAction}
+          onAction={handleBasket}
+        />
+      )}
+      {pantry.length > 0 && (
         <ListRow
-          title={`${plural(pantryCount, 'pantry item')} to check`}
-          detail="Seasonings and oils you may already have"
-          action="Check"
-          // TODO: Open Cupboard Check (S8 in Figma) once it exists.
-          onPress={() => showNotice('Checking your pantry is coming soon.')}
+          title={
+            unchecked > 0 ? `${plural(unchecked, 'pantry item')} to check` : 'Cupboard checked'
+          }
+          detail={
+            unchecked > 0
+              ? 'Seasonings and oils you may already have'
+              : toBuy > 0
+                ? `${plural(toBuy, 'item')} added to your list`
+                : 'You have every seasoning and oil'
+          }
+          action={unchecked > 0 ? 'Check' : 'Edit'}
+          onPress={() => router.push('/shop/cupboard')}
         />
       )}
       {sections.map(({ title, items: sectionItems }) => (
@@ -93,6 +127,16 @@ export default function ShoppingScreen() {
           onPress={() => removeFromList(key, recipe.id)}
         />
       ))}
+      {mealCount > 0 && (
+        <ListRow
+          title={`Shopping for ${plural(people, 'person', 'people')}`}
+          detail="Change the servings and the amounts follow"
+          action="Edit"
+          onPress={() => router.push('/shop/servings')}
+        />
+      )}
+      <TextButton label="Add an item" onPress={() => setIsAdding(true)} />
+      {addSheet}
     </Screen>
   );
 }
