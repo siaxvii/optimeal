@@ -2,10 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { SlideSwitch } from '@/components/slide-switch';
 import { ThemedText } from '@/components/themed-text';
 import { MealRow } from '@/components/ui/meal-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { RecipeTile } from '@/components/ui/recipe-tile';
+import { SaveButton } from '@/components/ui/save-button';
 import { Tabs } from '@/components/ui/tabs';
 import { useFindRecipe } from '@/hooks/use-recipe';
 import { cookbook, getMissing, startEditing } from '@/lib/cookbook';
@@ -72,44 +74,54 @@ export default function CookbookScreen() {
         </ThemedText>
       )}
       <Tabs options={tabs} value={tab} onChange={(name) => router.setParams({ tab: name })} />
-      {rows.length === 0 && (
-        <ThemedText type="bodyL" themeColor="textMuted" style={styles.empty}>
-          {empty[tab]}
-        </ThemedText>
-      )}
-      {isGrid && (
-        <View style={styles.grid}>
-          {rows.map((recipe) => (
-            <View key={recipe.id} style={styles.tile}>
-              <RecipeTile
-                name={recipe.name}
-                meta={getTime(recipe)}
-                photo={recipe.photo}
-                onPress={() => handlePress(recipe.id)}
-              />
-            </View>
-          ))}
-        </View>
-      )}
-      {(isGrid ? [] : rows).map((recipe) => {
-        const draft = own.find((item) => item.id === recipe.id && item.isDraft);
-        return (
-          <MealRow
-            key={recipe.id}
-            slot={getTime(recipe)}
-            name={recipe.name}
-            meta={(draft && getMissing(draft)) ?? `Serves ${recipe.serves}`}
-            photo={recipe.photo}
-            onPress={() => handlePress(recipe.id)}
-          />
-        );
-      })}
+      <SlideSwitch index={tabs.indexOf(tab)} edge={24} style={styles.recipes}>
+        {rows.length === 0 && (
+          <ThemedText type="bodyL" themeColor="textMuted" style={styles.empty}>
+            {empty[tab]}
+          </ThemedText>
+        )}
+        {isGrid && (
+          <View style={styles.grid}>
+            {rows.map((recipe) => (
+              <View key={recipe.id} style={styles.tile}>
+                <RecipeTile
+                  name={recipe.name}
+                  meta={getTime(recipe)}
+                  photo={recipe.photo}
+                  onPress={() => handlePress(recipe.id)}
+                  action={
+                    saved.includes(recipe.id) && (
+                      <SaveButton recipeId={recipe.id} name={recipe.name} />
+                    )
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )}
+        {(isGrid ? [] : rows).map((recipe) => {
+          const draft = own.find((item) => item.id === recipe.id && item.isDraft);
+          return (
+            <MealRow
+              key={recipe.id}
+              slot={getTime(recipe)}
+              name={recipe.name}
+              meta={(draft && getMissing(draft)) ?? `Serves ${recipe.serves}`}
+              photo={recipe.photo}
+              onPress={() => handlePress(recipe.id)}
+            />
+          );
+        })}
+      </SlideSwitch>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
+    gap: 10,
+  },
+  recipes: {
     gap: 10,
   },
   grid: {

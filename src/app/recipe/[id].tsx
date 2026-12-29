@@ -8,14 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NotFound } from '@/components/not-found';
 import { Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
+import { SlideSwitch } from '@/components/slide-switch';
 import { StepCard } from '@/components/step-card';
 import { ThemedText } from '@/components/themed-text';
 import { Banner } from '@/components/ui/banner';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
 import { IngredientRow } from '@/components/ui/ingredient-row';
 import { ListRow } from '@/components/ui/list-row';
 import { MacroStat } from '@/components/ui/macro-stat';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { SaveButton } from '@/components/ui/save-button';
 import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { getFood } from '@/constants/foods';
@@ -24,7 +26,7 @@ import { useRecipe } from '@/hooks/use-recipe';
 import { useTheme } from '@/hooks/use-theme';
 import { getNutritionView, useWeek } from '@/hooks/use-week';
 import { joinNames } from '@/lib/allergens';
-import { cookbook, deleteOwnRecipe, startEditing, toggleSaved } from '@/lib/cookbook';
+import { cookbook, deleteOwnRecipe, startEditing } from '@/lib/cookbook';
 import { cooking, toggleTicked } from '@/lib/cooking';
 import { goBack, openWeek } from '@/lib/navigation';
 import { showNotice } from '@/lib/notice';
@@ -39,45 +41,13 @@ const tabs = ['Ingredients', 'Steps'] as const;
 const isPantry = ({ food }: RecipeIngredient) =>
   food !== undefined && getFood(food).section === 'Pantry';
 
-function RoundButton({
-  icon,
-  label,
-  selected,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  selected?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-selected={selected}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.roundButton,
-        {
-          backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-          borderColor: selected ? theme.brandPrimary : theme.lineSubtle,
-        },
-        pressed && styles.pressed,
-      ]}>
-      <Icon name={icon} size={20} color={selected ? 'textOnDark' : 'textInk'} />
-    </Pressable>
-  );
-}
-
 export default function RecipeScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: 'week' | 'kitchen' }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { answers } = useOnboarding();
   const recipe = useRecipe(id);
-  const { saved, notes, own } = cookbook.useValue();
+  const { notes, own } = cookbook.useValue();
   const { ticked } = cooking.useValue();
   const { key } = useWeek();
   const { added } = useShopping(key);
@@ -90,7 +60,6 @@ export default function RecipeScreen() {
   const have = ticked[id] ?? [];
   const missing = getShoppable(recipe).filter((item) => !have.includes(item.id));
   const addedCount = added[id]?.length;
-  const isSaved = saved.includes(id);
   const { nutrition, source } = recipe;
   const { showNumbers } = getNutritionView(answers);
   const conflicts = getConflicts(recipe, answers.neverInclude);
@@ -183,13 +152,18 @@ export default function RecipeScreen() {
       <View style={[styles.hero, { backgroundColor: theme.bgMint }]}>
         {recipe.photo ? <Image source={recipe.photo} style={StyleSheet.absoluteFill} /> : null}
         <View style={[styles.heroButtons, { top: Math.max(insets.top, 12) + 12 }]}>
-          <RoundButton icon="back" label="Back" onPress={() => goBack('/recipes')} />
-          <RoundButton
-            icon="bookmark"
-            label={isSaved ? 'Remove from cookbook' : 'Save to cookbook'}
-            selected={isSaved}
-            onPress={() => toggleSaved(id)}
-          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            onPress={() => goBack('/recipes')}
+            style={({ pressed }) => [
+              styles.roundButton,
+              { backgroundColor: theme.bgSurface, borderColor: theme.lineSubtle },
+              pressed && styles.pressed,
+            ]}>
+            <Icon name="back" size={20} color="textInk" />
+          </Pressable>
+          <SaveButton recipeId={id} name={recipe.name} size="large" />
         </View>
       </View>
 
@@ -219,7 +193,7 @@ export default function RecipeScreen() {
 
         {showNumbers && nutrition && (
           <View style={styles.macros}>
-            <MacroStat value={String(nutrition.kcal)} label="kcal" />
+            <MacroStat value={String(nutrition.kcal)} label="Calories" />
             <MacroStat value={`${nutrition.protein} g`} label="Protein" />
             <MacroStat value={`${nutrition.carbs} g`} label="Carbs" />
             <MacroStat value={`${nutrition.fat} g`} label="Fat" />
@@ -233,30 +207,32 @@ export default function RecipeScreen() {
 
         <Tabs options={tabs} value={tab} onChange={setTab} />
 
-        {tab === 'Ingredients' ? (
-          <>
-            <ThemedText type="bodyM" themeColor="textMuted">
-              {from === 'kitchen'
-                ? 'We ticked what you told us you have.'
-                : 'Got some of this already? Tick it off.'}
-            </ThemedText>
-            <View>
-              {ingredients.map((item) => renderRow(item, false))}
-              {recipe.seasonings.length > 0 && (
-                <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
-                  Seasonings
-                </ThemedText>
-              )}
-              {recipe.seasonings.map((item) => renderRow(item, true))}
+        <SlideSwitch index={tabs.indexOf(tab)} edge={24} style={styles.tab}>
+          {tab === 'Ingredients' ? (
+            <>
+              <ThemedText type="bodyM" themeColor="textMuted">
+                {from === 'kitchen'
+                  ? 'We ticked what you told us you have.'
+                  : 'Got some of this already? Tick it off.'}
+              </ThemedText>
+              <View>
+                {ingredients.map((item) => renderRow(item, false))}
+                {recipe.seasonings.length > 0 && (
+                  <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
+                    Seasonings
+                  </ThemedText>
+                )}
+                {recipe.seasonings.map((item) => renderRow(item, true))}
+              </View>
+            </>
+          ) : (
+            <View style={styles.steps}>
+              {recipe.steps.map((step, index) => (
+                <StepCard key={index} number={index + 1} step={step} />
+              ))}
             </View>
-          </>
-        ) : (
-          <View style={styles.steps}>
-            {recipe.steps.map((step, index) => (
-              <StepCard key={index} number={index + 1} step={step} />
-            ))}
-          </View>
-        )}
+          )}
+        </SlideSwitch>
 
         {notes[id] ? <Banner title="Your note" body={notes[id]} /> : null}
         {source && (
@@ -338,6 +314,9 @@ const styles = StyleSheet.create({
   macros: {
     flexDirection: 'row',
     gap: 9,
+  },
+  tab: {
+    gap: 16,
   },
   steps: {
     gap: 12,
