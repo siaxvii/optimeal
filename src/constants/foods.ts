@@ -45,6 +45,11 @@ export type Food = {
   photo?: ImageProps['source'];
 };
 
+/** Photos that are not in the app yet come from TheMealDB. */
+const webPhoto = (name: string) => ({
+  uri: `https://www.themealdb.com/images/ingredients/${encodeURIComponent(name)}-Small.png`,
+});
+
 const whole: Food['unit'] = ['whole', 'whole'];
 const lb: Food['unit'] = ['lb', 'lb'];
 const oz: Food['unit'] = ['oz', 'oz'];
@@ -73,29 +78,29 @@ export const foods = {
   tofu: { name: 'Tofu', shopName: 'Firm tofu', section: 'Protein', unit: oz, step: 1, photo: photos.tofu },
   cucumber: { name: 'Cucumber', shopName: 'Cucumbers', section: 'Produce', unit: whole, step: 1, photo: photos.cucumber },
   carrots: { name: 'Carrots', shopName: 'Carrots', section: 'Produce', unit: whole, step: 1, photo: photos.carrots },
-  shrimp: { name: 'Shrimp', shopName: 'Shrimp', section: 'Protein', unit: lb, step: 0.25 },
-  berries: { name: 'Berries', shopName: 'Mixed berries', section: 'Produce', unit: oz, step: 1 },
-  lime: { name: 'Lime', shopName: 'Limes', section: 'Produce', unit: whole, step: 1 },
-  bread: { name: 'Bread', shopName: 'Whole grain bread', section: 'Grains and cans', unit: ['loaf', 'loaves'], step: 1 },
-  quinoa: { name: 'Quinoa', shopName: 'Quinoa', section: 'Grains and cans', unit: cups, step: 0.5 },
-  rice: { name: 'Rice', shopName: 'Brown rice', section: 'Grains and cans', unit: cups, step: 0.5 },
-  oats: { name: 'Oats', shopName: 'Rolled oats', section: 'Grains and cans', unit: cups, step: 0.5 },
-  spaghetti: { name: 'Pasta', shopName: 'Spaghetti', section: 'Grains and cans', unit: oz, step: 1 },
-  blackBeans: { name: 'Black beans', shopName: 'Black beans', section: 'Grains and cans', unit: ['can', 'cans'], step: 1 },
-  pesto: { name: 'Pesto', shopName: 'Basil pesto', section: 'Grains and cans', unit: ['jar', 'jars'], step: 1 },
-  parmesan: { name: 'Parmesan', shopName: 'Parmesan', section: 'Dairy and eggs', unit: oz, step: 1 },
+  shrimp: { name: 'Shrimp', shopName: 'Shrimp', section: 'Protein', unit: lb, step: 0.25, photo: webPhoto('Prawns') },
+  berries: { name: 'Berries', shopName: 'Mixed berries', section: 'Produce', unit: oz, step: 1, photo: webPhoto('Strawberries') },
+  lime: { name: 'Lime', shopName: 'Limes', section: 'Produce', unit: whole, step: 1, photo: webPhoto('Lime') },
+  bread: { name: 'Bread', shopName: 'Whole grain bread', section: 'Grains and cans', unit: ['loaf', 'loaves'], step: 1, photo: webPhoto('Wholegrain Bread') },
+  quinoa: { name: 'Quinoa', shopName: 'Quinoa', section: 'Grains and cans', unit: cups, step: 0.5, photo: webPhoto('Quinoa') },
+  rice: { name: 'Rice', shopName: 'Brown rice', section: 'Grains and cans', unit: cups, step: 0.5, photo: webPhoto('Brown Rice') },
+  oats: { name: 'Oats', shopName: 'Rolled oats', section: 'Grains and cans', unit: cups, step: 0.5, photo: webPhoto('Rolled Oats') },
+  spaghetti: { name: 'Pasta', shopName: 'Spaghetti', section: 'Grains and cans', unit: oz, step: 1, photo: webPhoto('Spaghetti') },
+  blackBeans: { name: 'Black beans', shopName: 'Black beans', section: 'Grains and cans', unit: ['can', 'cans'], step: 1, photo: webPhoto('Black Beans') },
+  pesto: { name: 'Pesto', shopName: 'Basil pesto', section: 'Grains and cans', unit: ['jar', 'jars'], step: 1, photo: webPhoto('Basil') },
+  parmesan: { name: 'Parmesan', shopName: 'Parmesan', section: 'Dairy and eggs', unit: oz, step: 1, photo: webPhoto('Parmesan') },
   oliveOil: pantry('Olive oil', photos.oliveOil),
   salt: pantry('Salt', photos.salt),
   blackPepper: pantry('Black pepper', photos.blackPepper),
   smokedPaprika: pantry('Smoked paprika', photos.smokedPaprika),
   garlicPowder: pantry('Garlic powder', photos.garlicPowder),
   cumin: pantry('Cumin', photos.cumin),
-  chiliPowder: pantry('Chili powder'),
-  chiliFlakes: pantry('Chili flakes'),
-  soySauce: pantry('Soy sauce'),
-  sesameOil: pantry('Sesame oil'),
-  sesameSeeds: pantry('Sesame seeds'),
-  honey: pantry('Honey'),
+  chiliPowder: pantry('Chili powder', webPhoto('Chilli Powder')),
+  chiliFlakes: pantry('Chili flakes', webPhoto('Red Pepper Flakes')),
+  soySauce: pantry('Soy sauce', webPhoto('Soy Sauce')),
+  sesameOil: pantry('Sesame oil', webPhoto('Sesame Seed Oil')),
+  sesameSeeds: pantry('Sesame seeds', webPhoto('Sesame Seed')),
+  honey: pantry('Honey', webPhoto('Honey')),
 } satisfies Record<string, Food>;
 
 export type FoodId = keyof typeof foods;

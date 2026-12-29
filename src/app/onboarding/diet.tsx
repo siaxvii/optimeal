@@ -3,15 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { OnboardingScreen } from '@/components/onboarding-screen';
 import { OptionRow } from '@/components/ui/option-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { toggle, useOnboarding, useOnboardingNext } from '@/hooks/use-onboarding';
-
-const diets = [
-  { title: 'Vegetarian', detail: 'No meat or fish' },
-  { title: 'Vegan', detail: 'No animal products' },
-  { title: 'Pescatarian', detail: 'Fish, but no meat' },
-  { title: 'Halal', detail: 'Halal ingredients only' },
-  { title: 'Kosher', detail: 'Kosher ingredients and pairings' },
-];
+import { useOnboarding, useOnboardingNext } from '@/hooks/use-onboarding';
+import { diets, toggleDiet } from '@/lib/diets';
 
 export default function DietScreen() {
   const { answers, update } = useOnboarding();
@@ -36,7 +29,7 @@ export default function DietScreen() {
             title={title}
             detail={detail}
             selected={answers.diets.includes(title)}
-            onPress={() => update({ diets: toggle(answers.diets, title) })}
+            onPress={() => update({ diets: toggleDiet(answers.diets, title) })}
           />
         ))}
       </View>

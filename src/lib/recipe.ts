@@ -1,6 +1,7 @@
 import type { ImageProps } from 'expo-image';
 
 import type { Food, FoodId } from '@/constants/foods';
+import { formatMinutes } from './recipe-text';
 
 export type AmountRow = { name: string; amount: string };
 
@@ -48,6 +49,8 @@ export type Recipe = {
   course: 'Breakfast' | 'Main' | 'Side' | 'Dessert';
   /** Also works as a snack or dessert. */
   extras?: ('Snack' | 'Dessert')[];
+  /** An everyday recipe that most people know. Only set for recipes from the library. */
+  isFamiliar?: boolean;
   /** Still good the next day from the fridge or freezer. */
   reheats?: boolean;
   /** 0 when nobody knows. */
@@ -72,15 +75,19 @@ export type Recipe = {
   isOwn?: boolean;
 };
 
+/** Recipes to suggest first. The others are there for people who go looking for them. */
+export const isWellKnown = ({ isFamiliar, source }: Recipe) =>
+  isFamiliar === true || !source?.library;
+
 export const isWater = (name: string) => /^((hot|cold|warm|boiling) )?water$/i.test(name.trim());
 
 /** Everything that has to be bought. Water comes from the tap. */
 export const getShoppable = (recipe: Recipe) =>
   [...recipe.ingredients, ...recipe.seasonings].filter((item) => !isWater(item.name));
 
-/** Such as "30 min", or "About 30 min". Empty when nobody knows. */
+/** Such as "30 min", or "About 1 hr 10 min". Empty when nobody knows. */
 export const getTimeText = ({ minutes, isEstimated }: Recipe) =>
-  minutes > 0 ? `${isEstimated ? 'About ' : ''}${minutes} min` : '';
+  minutes > 0 ? `${isEstimated ? 'About ' : ''}${formatMinutes(minutes)}` : '';
 
 /** Such as "Mediterranean, gluten free. 30 min, serves 2." */
 export function describeRecipe(recipe: Recipe) {
@@ -93,3 +100,15 @@ export function describeRecipe(recipe: Recipe) {
   const sentences = [kind, time].filter(Boolean);
   return sentences.map((text) => `${text[0].toUpperCase()}${text.slice(1)}.`).join(' ');
 }
+
+/** The same ingredient in two recipes has the same key, so it is one row on the list. */
+export const getItemKey = ({ food, name }: RecipeIngredient) => food ?? `item/${toSingular(name)}`;
+
+const toSingular = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/^garlic cloves?$/, 'garlic')
+    .replace(/(tomato|potato|mango)es$/, '$1')
+    .replace(/leaves$/, 'leaf')
+    .replace(/([^aeious])ies$/, '$1y')
+    .replace(/([^su])s$/, '$1');

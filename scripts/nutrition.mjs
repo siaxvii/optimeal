@@ -11,6 +11,15 @@ const foods = [
   [/stock cube|bouillon|stock concentrate/, 200, 10, 20, 8, 10, 100],
   [/stock|broth/, 6, 0.6, 0.5, 0.2, 250, 100],
 
+  // Names that hold the name of something else.
+  [/floury potato/, 77, 2, 17, 0.1, 170, 65],
+  [/bacon/, 330, 15, 1, 30, 25, 60],
+  [/jam[oó]n/, 300, 30, 0, 20, 20, 55],
+  [/juniper|allspice|(ginger|gingerbread) spice/, 250, 6, 60, 6, 1, 45],
+  [/breadfruit/, 103, 1.1, 27, 0.2, 400, 62],
+  [/flour tortilla/, 300, 8, 50, 7.5, 45, 50],
+  [/egg roll wrap/, 290, 9, 58, 1.5, 25, 50],
+
   // Compound names first, so "peanut butter" is not butter and "coconut milk" is not milk.
   [/peanut butter|tahini|almond paste|pistachio paste|sesame sauce/, 600, 22, 20, 50, 15, 105],
   [/marzipan/, 450, 9, 55, 22, 50, 110],
@@ -58,7 +67,7 @@ const foods = [
   [/custard/, 110, 3, 15, 4, 100, 105],
 
   // Drinks.
-  [/brandy|rum|grand marnier|whisk/, 230, 0, 5, 0, 25, 95],
+  [/brandy|\brum\b|grand marnier|whisk/, 230, 0, 5, 0, 25, 95],
   [/wine|sherry|sake|mirin|cider(?! vin)/, 85, 0.1, 4, 0, 125, 100],
   [/beer|stout/, 43, 0.4, 3.5, 0, 330, 100],
   [/cordial/, 250, 0, 62, 0, 25, 120],
@@ -114,10 +123,9 @@ const foods = [
   [/\bcod\b|haddock|hake|white fish|fish fillet|monkfish|snapper|barramundi|sea bass/, 90, 19, 0, 1.2, 150, 60],
 
   // Meat.
-  [/chorizo|kabanos|serrano|jam[oó]n/, 400, 24, 2, 33, 50, 55],
+  [/chorizo|kabanos|serrano/, 400, 24, 2, 33, 50, 55],
   [/black pudding|morcilla/, 300, 14, 16, 20, 50, 60],
   [/sausage/, 280, 14, 5, 23, 65, 60],
-  [/streaky bacon|bacon/, 330, 15, 1, 30, 25, 60],
   [/prosciutto|parma ham|\bham\b/, 160, 22, 1.5, 7, 25, 60],
   [/chicken liver|kidney/, 120, 18, 1, 4.5, 40, 100],
   [/chicken (thigh|leg|wing|drumstick)|duck leg/, 200, 18, 0, 14, 130, 60, 0.75],
@@ -128,6 +136,7 @@ const foods = [
   [/pork belly/, 480, 10, 0, 49, 120, 60],
   [/pork tenderloin/, 125, 21, 0, 3.8, 450, 60],
   [/pork/, 220, 18, 0, 16, 150, 95],
+  [/lamb (leg|shoulder)/, 215, 18, 0, 16, 1600, 60, 0.8],
   [/lamb/, 235, 17, 0, 18, 150, 95],
   [/doner/, 240, 17, 5, 17, 100, 60],
   [/corned beef/, 220, 25, 0.5, 13, 340, 60],
@@ -165,7 +174,7 @@ const foods = [
   [/\b(lemon|lime)s?\b/, 28, 0.6, 7, 0.2, 60, 100],
   [/orange|grapefruit/, 47, 0.9, 12, 0.1, 150, 75],
   [/avocado/, 160, 2, 9, 15, 150, 62],
-  [/plantain|breadfruit/, 115, 1.2, 30, 0.3, 200, 62],
+  [/plantain/, 115, 1.2, 30, 0.3, 200, 62],
   [/banana pepper/, 27, 1.7, 5, 0.4, 35, 50],
   [/banana/, 89, 1.1, 23, 0.3, 118, 62],
   [/apple|pear|mango|pineapple|papaya|peach|apricot|cherry(?! tom)|berries|cranberry|currants|rhubarb|pomegranate(?! mol)|passion fruit|longan/, 55, 0.7, 13, 0.3, 120, 62],
@@ -252,6 +261,8 @@ function toGrams(amount, piece, density, name) {
 
 /** Oil in the pan. Nobody eats a liter of frying oil, so what soaks in is counted. */
 const maxOilPerServing = 14;
+
+export const findFood = (name) => foods.find(([pattern]) => pattern.test(name.toLowerCase()));
 
 export const unknownFoods = new Map();
 

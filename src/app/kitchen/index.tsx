@@ -7,19 +7,24 @@ import { BackButton } from '@/components/back-button';
 import { column, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/ui/icon';
-import { foodIds, getFood, type FoodId } from '@/constants/foods';
+import { TextButton } from '@/components/ui/text-button';
+import { shoppingSections } from '@/constants/foods';
 import { Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
-import { kitchen } from '@/lib/kitchen';
+import { getFridgeItems, kitchen, type FridgeItem } from '@/lib/kitchen';
 
-// Everyone is assumed to have oil and seasonings, so they are not asked about.
-const choices = foodIds.filter((id) => getFood(id).section !== 'Pantry');
+/** How many of the most used ingredients are at the top. */
+const popularCount = 10;
+/** How many of each aisle are shown before "Show all". */
+const sectionCount = 6;
+const maxResults = 40;
 const visiblePhotos = 4;
 
-function PickRow({ id, selected, onPress }: { id: FoodId; selected: boolean; onPress: () => void }) {
+type PickRowProps = { item: FridgeItem; selected: boolean; onPress: () => void };
+
+function PickRow({ item: { name, photo }, selected, onPress }: PickRowProps) {
   const theme = useTheme();
-  const { name, photo } = getFood(id);
 
   return (
     <Pressable
@@ -51,20 +56,48 @@ function PickRow({ id, selected, onPress }: { id: FoodId; selected: boolean; onP
   );
 }
 
+/** Names that start with the text go first, so "rice" finds rice before licorice. */
+function findItems(items: FridgeItem[], text: string) {
+  const matches = items.filter(({ name }) => name.toLowerCase().includes(text));
+  const starts = ({ name }: FridgeItem) => name.toLowerCase().startsWith(text);
+  return [...matches.filter(starts), ...matches.filter((item) => !starts(item))];
+}
+
 export default function KitchenScreen() {
   const theme = useTheme();
   const top = useTopInset();
   const { have } = kitchen.useValue();
   const [query, setQuery] = useState('');
 
-  const text = query.trim().toLowerCase();
-  const results = choices.filter((id) => {
-    const { name, shopName } = getFood(id);
-    return `${name} ${shopName}`.toLowerCase().includes(text);
-  });
-  const hidden = have.length - visiblePhotos;
+  // What was picked before goes first. It stays put while picking, so the rows don't jump.
+  const [before] = useState(have);
+  const [opened, setOpened] = useState<string[]>([]);
 
-  const toggleFood = (id: FoodId) =>
+  const items = getFridgeItems();
+  const all = [...items.values()];
+  const picked = have.flatMap((id) => items.get(id) ?? []);
+  const hidden = picked.length - visiblePhotos;
+
+  const text = query.trim().toLowerCase();
+  const others = all.filter(({ id }) => !before.includes(id));
+  const popular = others.slice(0, popularCount);
+  const rest = others.slice(popularCount);
+  const groups = text
+    ? [{ title: 'Results', items: findItems(all, text).slice(0, maxResults) }]
+    : [
+        { title: 'In your kitchen', items: before.flatMap((id) => items.get(id) ?? []) },
+        { title: 'People often have', items: popular },
+        ...shoppingSections.map((title) => ({
+          title,
+          items: rest.filter(({ section }) => section === title),
+        })),
+      ].filter((group) => group.items.length > 0);
+  const getShown = (group: (typeof groups)[number]) =>
+    opened.includes(group.title) || !shoppingSections.some((title) => title === group.title)
+      ? group.items
+      : group.items.slice(0, sectionCount);
+
+  const toggleFood = (id: string) =>
     kitchen.set({ have: have.includes(id) ? have.filter((other) => other !== id) : [...have, id] });
 
   return (
@@ -98,16 +131,16 @@ export default function KitchenScreen() {
       }
       footerStyle={styles.footer}
       footer={
-        have.length > 0 ? (
+        picked.length > 0 ? (
           <View style={[styles.basket, { backgroundColor: theme.brandPine }]}>
             <View
               accessible
-              accessibilityLabel={`You have ${have.map((id) => getFood(id).name).join(', ')}`}
+              accessibilityLabel={`You have ${picked.map(({ name }) => name).join(', ')}`}
               style={styles.basketPhotos}>
-              {have.slice(0, visiblePhotos).map((id, index) => (
+              {picked.slice(0, visiblePhotos).map(({ id, photo }, index) => (
                 <Image
                   key={id}
-                  source={getFood(id).photo}
+                  source={photo}
                   style={[
                     styles.basketPhoto,
                     index > 0 && styles.overlap,
@@ -136,18 +169,36 @@ export default function KitchenScreen() {
           </View>
         ) : undefined
       }>
-      <ThemedText type="labelM" themeColor="textMuted" style={styles.listTitle}>
-        {text ? 'Results' : 'People often have'}
-      </ThemedText>
-      {results.map((id) => (
-        <PickRow
-          key={id}
-          id={id}
-          selected={have.includes(id)}
-          onPress={() => toggleFood(id)}
-        />
-      ))}
-      {results.length === 0 && (
+      {groups.map((group) => {
+        const shown = getShown(group);
+        return (
+          <View key={group.title}>
+            <ThemedText
+              type="labelM"
+              themeColor="textMuted"
+              accessibilityRole="header"
+              style={styles.listTitle}>
+              {group.title}
+            </ThemedText>
+            {shown.map((item) => (
+              <PickRow
+                key={item.id}
+                item={item}
+                selected={have.includes(item.id)}
+                onPress={() => toggleFood(item.id)}
+              />
+            ))}
+            {shown.length < group.items.length && (
+              <TextButton
+                label={`Show all ${group.items.length}`}
+                accessibilityLabel={`Show all ${group.items.length} in ${group.title}`}
+                onPress={() => setOpened([...opened, group.title])}
+              />
+            )}
+          </View>
+        );
+      })}
+      {text !== '' && groups[0].items.length === 0 && (
         <ThemedText type="bodyL" themeColor="textMuted">
           None of our recipes use “{query.trim()}” yet.
         </ThemedText>

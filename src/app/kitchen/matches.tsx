@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { BackButton } from '@/components/back-button';
 import { column, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { SaveButton } from '@/components/ui/save-button';
 import { TextButton } from '@/components/ui/text-button';
 import { getFood } from '@/constants/foods';
 import { useOnboarding } from '@/hooks/use-onboarding';
@@ -17,10 +18,7 @@ export default function MatchesScreen() {
   const theme = useTheme();
   const { answers } = useOnboarding();
   const { have } = kitchen.useValue();
-  const matches = findMatches(
-    getSafeRecipes(answers),
-    have
-  );
+  const matches = findMatches(getSafeRecipes(answers), have);
 
   return (
     <Screen
@@ -45,50 +43,53 @@ export default function MatchesScreen() {
         <TextButton label="Add ingredients" onPress={() => router.dismissTo('/kitchen')} />
       )}
       {matches.map(({ recipe, needed, missing }) => (
-        <Pressable
-          key={recipe.id}
-          accessibilityRole="button"
-          onPress={() => {
-            setTicked(recipe.id, getTickedFromKitchen(recipe, have));
-            router.push(`/recipe/${recipe.id}?from=kitchen`);
-          }}
-          style={({ pressed }) => [
-            styles.row,
-            { borderBottomColor: theme.lineSubtle },
-            pressed && styles.pressed,
-          ]}>
-          <Image source={recipe.photo} style={styles.photo} />
-          <View style={styles.text}>
-            <ThemedText type="labelL" themeColor="textInk" style={styles.name}>
-              {recipe.name}
-            </ThemedText>
-            <ThemedText type="bodyM" themeColor="textMuted">
-              You have {needed - missing.length} of {needed}
-            </ThemedText>
-            <View style={styles.meter}>
-              {Array.from({ length: needed }, (_, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.segment,
-                    {
-                      backgroundColor:
-                        index < needed - missing.length ? theme.brandPrimary : theme.bgMint,
-                    },
-                  ]}
-                />
-              ))}
+        <View key={recipe.id}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setTicked(recipe.id, getTickedFromKitchen(recipe, have));
+              router.push(`/recipe/${recipe.id}?from=kitchen`);
+            }}
+            style={({ pressed }) => [
+              styles.row,
+              { borderBottomColor: theme.lineSubtle },
+              pressed && styles.pressed,
+            ]}>
+            <Image source={recipe.photo} style={styles.photo} />
+            <View style={styles.text}>
+              <ThemedText type="labelL" themeColor="textInk" style={styles.name}>
+                {recipe.name}
+              </ThemedText>
+              <ThemedText type="bodyM" themeColor="textMuted">
+                You have {needed - missing.length} of {needed}
+              </ThemedText>
+              <View style={styles.meter}>
+                {Array.from({ length: needed }, (_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.segment,
+                      {
+                        backgroundColor:
+                          index < needed - missing.length ? theme.brandPrimary : theme.bgMint,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+              <ThemedText type="labelM" themeColor="textInk">
+                {missing.length === 0
+                  ? 'You have everything'
+                  : `Still needs ${missing
+                      .map((item) => (item.food ? getFood(item.food).name : item.name).toLowerCase())
+                      .join(', ')}`}
+              </ThemedText>
             </View>
-            <ThemedText type="labelM" themeColor="textInk">
-              {missing.length === 0
-                ? 'You have everything'
-                : `Still needs ${missing
-                    
-                    .map((item) => (item.food ? getFood(item.food).name : item.name).toLowerCase())
-                    .join(', ')}`}
-            </ThemedText>
+          </Pressable>
+          <View style={styles.save}>
+            <SaveButton recipeId={recipe.id} name={recipe.name} />
           </View>
-        </Pressable>
+        </View>
       ))}
     </Screen>
   );
@@ -117,6 +118,12 @@ const styles = StyleSheet.create({
     width: 112,
     height: 132,
     borderRadius: 18,
+  },
+  // On the photo, 8pt from its top right corner.
+  save: {
+    position: 'absolute',
+    top: 8,
+    left: 68,
   },
   text: {
     flex: 1,

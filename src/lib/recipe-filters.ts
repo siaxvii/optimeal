@@ -1,8 +1,9 @@
 import { recipes } from '@/constants/recipes';
 
 import { findAllergens } from './allergens';
+import { fitsDiet, isHighProtein } from './diets';
 import type { OnboardingAnswers } from './onboarding-answers';
-import { getShoppable, type Recipe } from './recipe';
+import { getShoppable, isWellKnown, type Recipe } from './recipe';
 import { createStore } from './store';
 
 type Needs = Pick<OnboardingAnswers, 'diets' | 'neverInclude'>;
@@ -16,7 +17,7 @@ export function getConflicts(recipe: Recipe, neverInclude: string[]) {
 
 export function fitsNeeds(recipe: Recipe, needs: Needs) {
   return (
-    needs.diets.every((diet) => recipe.diets.includes(diet)) &&
+    needs.diets.every((diet) => fitsDiet(recipe, diet)) &&
     getConflicts(recipe, needs.neverInclude).length === 0
   );
 }
@@ -56,16 +57,16 @@ export type RecipeFilters = {
 
 export const noFilters: RecipeFilters = { diets: [], cuisines: [], minProtein: 0, maxMinutes: 0 };
 
-const hasDiet = (diet: string) => (recipe: Recipe) => recipe.diets.includes(diet);
+const hasDiet = (diet: string) => (recipe: Recipe) => fitsDiet(recipe, diet);
 
 const tabs = {
   All: () => true,
-  'High protein': (recipe: Recipe) => (recipe.nutrition?.protein ?? 0) >= 30,
+  'High protein': isHighProtein,
   Quick: (recipe: Recipe) => recipe.minutes > 0 && recipe.minutes <= 25,
   Vegetarian: hasDiet('Vegetarian'),
   Breakfast: (recipe: Recipe) => recipe.course === 'Breakfast',
-  'Low carb': (recipe: Recipe) =>
-    recipe.nutrition !== undefined && recipe.nutrition.carbs <= 20 && recipe.course === 'Main',
+  'Low carb': hasDiet('Low carb'),
+  Keto: hasDiet('Keto'),
   'Soups and stews': (recipe: Recipe) =>
     /soup|stew|curry|broth|chill?i\b|tagine|goulash|chowder|ramen|\bpho\b|laksa|casserole/i.test(
       recipe.name
@@ -118,13 +119,26 @@ export function filterRecipes(
   needs: Needs,
   { query, tab, filters }: { query: string; tab: RecipeTab; filters: RecipeFilters }
 ) {
-  return getSafeRecipes(needs).filter(
+  const found = getSafeRecipes(needs).filter(
     (recipe) =>
       tabs[tab](recipe) &&
       matchesQuery(recipe, query.trim()) &&
-      filters.diets.every((diet) => recipe.diets.includes(diet)) &&
+      filters.diets.every((diet) => fitsDiet(recipe, diet)) &&
       matchesCuisine(recipe, filters.cuisines) &&
       (recipe.nutrition?.protein ?? 0) >= filters.minProtein &&
       (filters.maxMinutes === 0 || (recipe.minutes > 0 && recipe.minutes <= filters.maxMinutes))
   );
+  if (tab === 'All') return found;
+  if (tab === 'High protein') {
+    return found.sort(
+      (a, b) =>
+        Number(isWellKnown(b)) - Number(isWellKnown(a)) ||
+        (b.nutrition?.protein ?? 0) - (a.nutrition?.protein ?? 0)
+    );
+  }
+  // Only "All" opens with our own recipes. Here they are spread out between the others.
+  const own = found.filter((recipe) => !recipe.source?.library);
+  const others = found.filter((recipe) => recipe.source?.library);
+  own.forEach((recipe, index) => others.splice(3 + index * 5, 0, recipe));
+  return others;
 }
