@@ -1,24 +1,27 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { NotFound } from '@/components/not-found';
 import { Screen } from '@/components/screen';
+import { StepTimer } from '@/components/step-timer';
 import { ThemedText } from '@/components/themed-text';
-import { TimerRow } from '@/components/timer-row';
 import { Banner } from '@/components/ui/banner';
-import { IngredientRow } from '@/components/ui/ingredient-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { TextButton } from '@/components/ui/text-button';
 import { useCookingRecipe } from '@/hooks/use-cooking-recipe';
+import { useTheme } from '@/hooks/use-theme';
 import { goBack } from '@/lib/navigation';
+import { getStepRest } from '@/lib/recipe-text';
+
+/** Longer titles are smaller, so all of it fits. Titles are never cut off. */
+const bigTitle = 60;
 
 export default function CookStepScreen() {
   const params = useLocalSearchParams<{ step: string }>();
   const recipe = useCookingRecipe();
-  const [done, setDone] = useState<string[]>([]);
+  const theme = useTheme();
 
   const number = Number(params.step);
   const step = recipe?.steps[number - 1];
@@ -27,6 +30,7 @@ export default function CookStepScreen() {
   const { id } = recipe;
   const total = recipe.steps.length;
   const isLast = number === total;
+  const rest = getStepRest(step);
 
   return (
     <Screen
@@ -64,35 +68,32 @@ export default function CookStepScreen() {
       {step.photo ? (
         <Image source={step.photo} style={[styles.photo, { height: step.photoHeight }]} />
       ) : null}
-      <ThemedText type="displayL" themeColor="textHeading" accessibilityRole="header">
+      <ThemedText
+        type={step.title.length > bigTitle ? 'titleM' : 'displayL'}
+        themeColor="textHeading"
+        accessibilityRole="header">
         {step.title}
       </ThemedText>
-      {step.detail ? (
-        <ThemedText type="titleM" themeColor="textInk">
-          {step.detail}
+      {rest ? (
+        <ThemedText type="bodyL" themeColor="textInk" style={styles.detail}>
+          {rest}
         </ThemedText>
       ) : null}
       {step.ingredients.length > 0 && (
-        <View>
-          {step.ingredients.map((item) => (
-            <IngredientRow
-              key={item.name}
-              compact
-              name={item.name}
-              amount={item.amount}
-              checked={done.includes(item.name)}
-              onPress={() =>
-                setDone(
-                  done.includes(item.name)
-                    ? done.filter((name) => name !== item.name)
-                    : [...done, item.name]
-                )
-              }
-            />
+        <View style={[styles.ingredients, { borderColor: theme.lineSubtle }]}>
+          {step.ingredients.map(({ name, amount }) => (
+            <View key={name} accessible style={styles.ingredient}>
+              <ThemedText type="bodyL" themeColor="textInk" style={styles.name}>
+                {name}
+              </ThemedText>
+              <ThemedText type="labelM" themeColor="textMuted" style={styles.amount}>
+                {amount}
+              </ThemedText>
+            </View>
           ))}
         </View>
       )}
-      <TimerRow recipeId={id} number={number} timer={step.timer} />
+      <StepTimer key={number} recipeId={id} number={number} step={step} />
       {step.tip && <Banner {...step.tip} />}
     </Screen>
   );
@@ -106,6 +107,30 @@ const styles = StyleSheet.create({
   photo: {
     width: '100%',
     borderRadius: 20,
+  },
+  // Bigger than other text, so it can be read from the counter.
+  detail: {
+    fontSize: 18,
+    lineHeight: 27,
+  },
+  ingredients: {
+    gap: 8,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+  },
+  ingredient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  name: {
+    flex: 1,
+  },
+  amount: {
+    flexShrink: 1,
+    maxWidth: '45%',
+    textAlign: 'right',
   },
   pressed: {
     opacity: 0.7,

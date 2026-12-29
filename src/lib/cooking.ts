@@ -9,6 +9,8 @@ export type Timer = {
   endsAt?: number;
   /** Time left when paused, in milliseconds. */
   left: number;
+  /** How long it takes from the start, with the minutes that were added. */
+  total: number;
 };
 
 type Cooking = {
@@ -43,17 +45,33 @@ export const getTimerKey = (recipeId: string, step: number) => `${recipeId}/${st
 
 export function startTimer(key: string, { minutes, name }: NonNullable<RecipeStep['timer']>) {
   const left = minutes * 60_000;
-  setTimer(key, { name, left, endsAt: Date.now() + left });
+  setTimer(key, { name, left, total: left, endsAt: Date.now() + left });
 }
 
 export function pauseTimer(key: string) {
   const timer = cooking.get().timers[key];
-  if (timer?.endsAt) setTimer(key, { name: timer.name, left: getTimeLeft(timer, Date.now()) });
+  if (timer?.endsAt) {
+    setTimer(key, { ...timer, endsAt: undefined, left: getTimeLeft(timer, Date.now()) });
+  }
 }
 
 export function resumeTimer(key: string) {
   const timer = cooking.get().timers[key];
   if (timer) setTimer(key, { ...timer, endsAt: Date.now() + timer.left });
+}
+
+/** For food that needs a bit longer. A timer that was done starts again. */
+export function addMinute(key: string) {
+  const timer = cooking.get().timers[key];
+  if (!timer) return;
+  const left = getTimeLeft(timer, Date.now()) + 60_000;
+  const isPaused = timer.endsAt === undefined;
+  setTimer(key, {
+    ...timer,
+    left,
+    total: timer.total + 60_000,
+    endsAt: isPaused ? undefined : Date.now() + left,
+  });
 }
 
 /** Clears the timers and swaps of a recipe when cooking ends. */
@@ -70,10 +88,13 @@ export function clearCooking(recipeId: string) {
 export const getTimeLeft = (timer: Timer, now: number) =>
   timer.endsAt === undefined ? timer.left : Math.max(timer.endsAt - now, 0);
 
-/** Such as "9:12". */
+/** Such as "9:12" or "1:09:12". */
 export function formatTime(milliseconds: number) {
   const seconds = Math.ceil(milliseconds / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}:${pad(seconds % 60)}`;
+  return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(seconds % 60)}`;
 }
 
 /** The swaps that are safe for this person. */
