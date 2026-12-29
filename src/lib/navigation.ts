@@ -5,3 +5,9 @@ export function goBack(fallback: Href) {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
 }
+
+/** Closes everything and shows the week. */
+export function openWeek() {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace('/week');
+}

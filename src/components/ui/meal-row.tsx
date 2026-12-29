@@ -16,6 +16,7 @@ type MealRowProps = {
   swapIconSize?: number;
   /** Opens the recipe. */
   onPress?: () => void;
+  onLongPress?: () => void;
   /** Opens alternatives. The swap button is hidden without it. */
   onSwap?: () => void;
 };
@@ -27,6 +28,7 @@ export function MealRow({
   photo,
   swapIconSize = 20,
   onPress,
+  onLongPress,
   onSwap,
 }: MealRowProps) {
   const theme = useTheme();
@@ -36,6 +38,7 @@ export function MealRow({
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
+        onLongPress={onLongPress}
         style={({ pressed }) => [styles.meal, pressed && styles.pressed]}>
         <Image source={photo} style={[styles.photo, { backgroundColor: theme.bgMint }]} />
         <View style={styles.text}>

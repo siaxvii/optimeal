@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
@@ -12,13 +12,19 @@ import { TextButton } from '@/components/ui/text-button';
 import { WeekBoard } from '@/components/week-board';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useOnboarding } from '@/hooks/use-onboarding';
+import { useWeek } from '@/hooks/use-week';
+import { useTopInset } from '@/hooks/use-top-inset';
+import { goBack, openWeek } from '@/lib/navigation';
+import { getPlanOptions, planWeek } from '@/lib/planner';
+import { countMatches } from '@/lib/week';
 
-const totalMeals = 21;
+const boardMeals = 21;
+/** How much of the week is filled at each stage. In Figma this is 3, 10, 17 and 21 meals. */
 const stages = [
-  { filled: 3, status: 'Starting with Monday' },
-  { filled: 10, status: 'Filling in Thursday' },
-  { filled: 17, status: 'Almost at the weekend' },
-  { filled: totalMeals, status: 'Your shopping list is ready too' },
+  { share: 3 / 21, status: 'Starting with Monday' },
+  { share: 10 / 21, status: 'Filling in Thursday' },
+  { share: 17 / 21, status: 'Almost at the weekend' },
+  { share: 1, status: 'Your shopping list is ready too' },
 ];
 const lastStage = stages.length - 1;
 
@@ -26,7 +32,7 @@ const lastStage = stages.length - 1;
 const stageDelay = 150;
 const stageDuration = 700;
 
-// TODO: Follow the real progress once meals are generated. For now the stages run on a timer.
+// The meals are picked in an instant. The stages run on a timer.
 function useStage() {
   const [stage, setStage] = useState(0);
 
@@ -42,26 +48,37 @@ function useStage() {
 
 export default function GeneratingScreen() {
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const colorScheme = useColorScheme();
   const { answers } = useOnboarding();
+  const { key } = useWeek();
+  // "prep" opens the prep day after the week is planned.
+  const { next } = useLocalSearchParams<{ next?: 'prep' }>();
   const phoneReducesMotion = useReducedMotion();
   const stage = useStage();
 
-  const isReady = stage === lastStage;
+  const [{ found, total, kept }] = useState(() => {
+    const options = getPlanOptions(key);
+    return { ...countMatches(answers, options), kept: Object.keys(options.keep ?? {}).length };
+  });
+  const isShort = found < total;
+  const counts = stages.map(({ share }) => Math.min(Math.round(share * total), found) - Math.round(share * kept));
+  const isReady = stage === lastStage && !isShort;
   const duration = (answers.comfort.reduceMotion ?? phoneReducesMotion) ? 0 : stageDuration;
 
   useEffect(() => {
     if (isReady) AccessibilityInfo.announceForAccessibility('Your week is ready');
   }, [isReady]);
 
-  const handleCancel = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/onboarding/review');
-  };
+  // Asks what to do when there are not enough recipes to fill the week.
+  useEffect(() => {
+    if (isShort && stage === lastStage - 1) router.replace('/plan/few-matches');
+  }, [isShort, stage]);
 
   const handleSeeWeek = () => {
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/week');
+    planWeek(key, answers);
+    openWeek();
+    if (next === 'prep') router.push('/plan/prep-day');
   };
 
   return (
@@ -69,7 +86,7 @@ export default function GeneratingScreen() {
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 16) + 37 }]}>
+        contentContainerStyle={[styles.content, { paddingTop: top + 37 }]}>
         <View style={styles.title}>
           <Crossfade
             type="displayL"
@@ -80,12 +97,12 @@ export default function GeneratingScreen() {
             duration={duration}
           />
         </View>
-        <WeekBoard filled={stages[stage].filled} duration={duration} />
+        <WeekBoard filled={Math.round(stages[stage].share * boardMeals)} duration={duration} />
         <View style={styles.progress}>
           <Crossfade
             type="displayXXL"
             themeColor="textHeading"
-            texts={stages.map(({ filled }) => `${filled} of ${totalMeals}`)}
+            texts={counts.map((count) => `${count} of ${total - kept}`)}
             current={stage}
             duration={duration}
           />
@@ -102,7 +119,7 @@ export default function GeneratingScreen() {
         {isReady ? (
           <PrimaryButton label="See my week" onPress={handleSeeWeek} />
         ) : (
-          <TextButton label="Cancel" onPress={handleCancel} />
+          <TextButton label="Cancel" onPress={() => goBack('/onboarding/review')} />
         )}
       </View>
     </ThemedView>
@@ -123,7 +140,7 @@ function Crossfade({ texts, current, duration, ...textProps }: CrossfadeProps) {
         const isCurrent = index === current;
         return (
           <Animated.View
-            key={text}
+            key={index}
             aria-hidden={!isCurrent}
             importantForAccessibility={isCurrent ? 'auto' : 'no-hide-descendants'}
             style={[

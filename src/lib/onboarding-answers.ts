@@ -17,6 +17,10 @@ export type OnboardingAnswers = {
   skill: string;
   equipment: string[];
   cuisines: string[];
+  /** The meals to plan, such as "Dinner". */
+  mealTypes: string[];
+  /** Low FODMAP is done in phases. The end is a date, such as "2027-02-03". */
+  fodmap: { phase: 'low' | 'reintroduction' | 'own'; ends?: string } | null;
   nutrition: 'balanced' | 'targets' | 'protein';
   /** Digits only. Only used when nutrition is "targets". */
   targets: { calories: string; protein: string; carbs: string; fat: string };
@@ -43,6 +47,8 @@ const initialAnswers: OnboardingAnswers = {
   skill: 'Comfortable',
   equipment: ['Stovetop', 'Oven', 'Microwave'],
   cuisines: [],
+  mealTypes: ['Breakfast', 'Lunch', 'Dinner'],
+  fodmap: null,
   nutrition: 'balanced',
   targets: { calories: '', protein: '', carbs: '', fat: '' },
   comfort: {},

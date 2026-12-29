@@ -2,8 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { useOnboarding } from '@/hooks/use-onboarding';
+import { useFindRecipe } from '@/hooks/use-recipe';
 import type { OnboardingAnswers } from '@/lib/onboarding-answers';
-import { buildWeek, getToday, getWeekDates } from '@/lib/week';
+import { planner } from '@/lib/planner';
+import { getToday, getWeekDates, resolveWeek } from '@/lib/week';
 
 function subscribeToDay(listener: () => void) {
   const timer = setInterval(listener, 60_000);
@@ -17,12 +19,26 @@ function subscribeToDay(listener: () => void) {
 // The server does not know the time zone, so the first page uses UTC and then corrects itself.
 const getServerToday = () => new Date().toISOString().slice(0, 10);
 
-/** The planned meals and dates of this week. Moves on to the next day by itself. */
+/** Today, such as "2026-12-23". Moves on to the next day by itself. */
+export const useToday = () => useSyncExternalStore(subscribeToDay, getToday, getServerToday);
+
+/** The planned meals and dates of this week. */
 export function useWeek() {
-  const today = useSyncExternalStore(subscribeToDay, getToday, getServerToday);
+  const today = useToday();
   const { answers } = useOnboarding();
+  const { weeks, holiday } = planner.useValue();
+  const find = useFindRecipe();
+
   const dates = getWeekDates(today);
-  return { plan: buildWeek(answers), key: dates.days[0].key, ...dates };
+  const key = dates.days[0].key;
+  const planned = weeks[key];
+  const plan = resolveWeek(planned?.meals ?? {}, {
+    answers,
+    find,
+    holiday,
+    dates: dates.days.map((day) => day.key),
+  });
+  return { ...dates, today, key, plan, planned, locked: planned?.locked ?? [], holiday };
 }
 
 export const defaultTargets = { calories: 1900, protein: 130, carbs: 190, fat: 60 };

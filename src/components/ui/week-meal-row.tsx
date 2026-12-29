@@ -4,7 +4,7 @@ import { MealRow } from './meal-row';
 
 type WeekMealRowProps = Pick<
   ComponentProps<typeof MealRow>,
-  'name' | 'photo' | 'onPress' | 'onSwap'
+  'name' | 'photo' | 'onPress' | 'onLongPress' | 'onSwap'
 > & {
   meal: string;
   detail: string;
