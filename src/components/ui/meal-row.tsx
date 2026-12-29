@@ -13,7 +13,6 @@ type MealRowProps = {
   meta: string;
   /** Shows a plain mint square when missing. */
   photo?: ImageProps['source'];
-  swapIconSize?: number;
   /** Opens the recipe. */
   onPress?: () => void;
   onLongPress?: () => void;
@@ -26,7 +25,6 @@ export function MealRow({
   name,
   meta,
   photo,
-  swapIconSize = 20,
   onPress,
   onLongPress,
   onSwap,
@@ -60,7 +58,7 @@ export function MealRow({
           hitSlop={12}
           onPress={onSwap}
           style={({ pressed }) => pressed && styles.pressed}>
-          <Icon name="swap" size={swapIconSize} color="textMuted" />
+          <Icon name="swap" size={20} color="textMuted" />
         </Pressable>
       ) : null}
     </View>

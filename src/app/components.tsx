@@ -127,14 +127,14 @@ export default function ComponentsScreen() {
           <MealRow
             slot="Dinner"
             name="Lemon salmon bowl"
-            meta="610 kcal, 42 g protein"
+            meta="610 calories, 42 g protein"
             photo={salmon}
             onSwap={() => {}}
           />
           <WeekMealRow
             meal="Lunch"
             name="Shrimp pesto pasta"
-            detail="25 min, 560 kcal"
+            detail="25 min, 560 calories"
             photo={pasta}
             onSwap={() => {}}
           />

@@ -64,8 +64,8 @@ export function MealActionsSheet({ mealKey, onSwap, onClose }: MealActionsSheetP
         onPress={handleLock}
       />
       <ListRow
-        title={isSaved ? 'Remove from Cookbook' : 'Save to Cookbook'}
-        detail={isSaved ? 'It stays in your week' : 'Find it again in your Cookbook'}
+        title={isSaved ? 'Remove from cookbook' : 'Save to cookbook'}
+        detail={isSaved ? 'It stays in your week' : 'Find it again in your cookbook'}
         onPress={handleSave}
       />
       <ListRow

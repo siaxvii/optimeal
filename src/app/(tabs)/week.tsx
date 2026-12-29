@@ -6,16 +6,17 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DaySlide, slideTiming } from '@/components/day-slide';
 import { EmptyWeek } from '@/components/empty-week';
 import { MealActionsSheet } from '@/components/meal-actions-sheet';
 import { MealSwapSheet } from '@/components/meal-swap-sheet';
 import { OfflineWeek } from '@/components/offline-week';
 import { column } from '@/components/screen';
+import { SlideSwitch, slideTiming } from '@/components/slide-switch';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
+import { LockBadge } from '@/components/ui/lock-badge';
 import { MacroStat } from '@/components/ui/macro-stat';
 import { TextButton } from '@/components/ui/text-button';
 import { WeekMealRow } from '@/components/ui/week-meal-row';
@@ -41,7 +42,6 @@ export default function WeekScreen() {
   const isOffline = useIsOffline();
   // Follows today until another day is picked.
   const [pickedIndex, setPickedIndex] = useState<number>();
-  const [slideFrom, setSlideFrom] = useState<-1 | 0 | 1>(0);
   const [swapping, setSwapping] = useState<string>();
   const [acting, setActing] = useState<string>();
 
@@ -56,11 +56,6 @@ export default function WeekScreen() {
 
   if (!planned) return <EmptyWeek />;
   if (isOffline) return <OfflineWeek />;
-
-  const pickDay = (index: number) => {
-    if (index !== selected) setSlideFrom(index > selected ? 1 : -1);
-    setPickedIndex(index);
-  };
 
   const day = plan[selected];
   const { showNumbers, goals } = getNutritionView(answers);
@@ -97,14 +92,24 @@ export default function WeekScreen() {
                   {range}
                 </ThemedText>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Plan preferences"
-                hitSlop={12}
-                onPress={() => router.push('/plan-preferences')}
-                style={({ pressed }) => pressed && styles.pressed}>
-                <Icon name="sliders" size={20} color="textOnDark" />
-              </Pressable>
+              <View style={styles.actions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Plan preferences"
+                  hitSlop={10}
+                  onPress={() => router.push('/plan-preferences')}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  <Icon name="sliders" size={22} color="textOnDark" />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Settings"
+                  hitSlop={10}
+                  onPress={() => router.push('/settings')}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  <Icon name="settings" size={22} color="textOnDark" />
+                </Pressable>
+              </View>
             </View>
 
             <View accessibilityRole="tablist" style={styles.days}>
@@ -120,7 +125,7 @@ export default function WeekScreen() {
                     accessibilityRole="tab"
                     aria-selected={isSelected}
                     accessibilityLabel={`${date.label}. ${mealNames(plan[index])}`}
-                    onPress={() => pickDay(index)}
+                    onPress={() => setPickedIndex(index)}
                     style={styles.day}>
                     <ThemedText type="caption" themeColor={isSelected ? 'brandPine' : 'brandMint'}>
                       {date.weekday.slice(0, 3)}
@@ -130,11 +135,15 @@ export default function WeekScreen() {
                     </ThemedText>
                     <View style={styles.dayPhotos}>
                       {mealSlots.map((slot) => (
-                        <Image
-                          key={slot}
-                          source={plan[index][slot]?.photo}
-                          style={[styles.dayPhoto, { backgroundColor: theme.brandPrimary }]}
-                        />
+                        <View key={slot}>
+                          <Image
+                            source={plan[index][slot]?.photo}
+                            style={[styles.dayPhoto, { backgroundColor: theme.brandPrimary }]}
+                          />
+                          {plan[index][slot] && locked.includes(getMealKey(index, slot)) && (
+                            <LockBadge size={18} />
+                          )}
+                        </View>
                       ))}
                     </View>
                   </Pressable>
@@ -144,131 +153,124 @@ export default function WeekScreen() {
           </View>
         </View>
 
-        <View style={styles.slide}>
-          <DaySlide key={selected} from={slideFrom}>
-            <View style={styles.content}>
-              <View style={styles.dayTitle}>
-                <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
-                  {days[selected].weekday}
-                </ThemedText>
-                {showTotals && (
-                  <ThemedText type="bodyM" themeColor="textMuted">
-                    {total('kcal').toLocaleString('en-US')} of{' '}
-                    {goals.calories.toLocaleString('en-US')} kcal
-                  </ThemedText>
-                )}
-              </View>
-
+        <SlideSwitch index={selected}>
+          <View style={styles.content}>
+            <View style={styles.dayTitle}>
+              <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
+                {days[selected].weekday}
+              </ThemedText>
               {showTotals && (
-                <View style={styles.macros}>
-                  {(['protein', 'carbs', 'fat'] as const).map((macro) => (
-                    <MacroStat
-                      key={macro}
-                      value={`${total(macro)} g`}
-                      label={macro[0].toUpperCase() + macro.slice(1)}
-                      macro={macro}
-                      progress={total(macro) / goals[macro]}
-                    />
-                  ))}
-                </View>
-              )}
-
-              {showTotals && counted === meals.length && meals.some((recipe) => recipe.isEstimated) && (
-                <ThemedText type="caption" themeColor="textMuted">
-                  Per person, estimated from the ingredients
+                <ThemedText type="bodyM" themeColor="textMuted">
+                  {total('kcal').toLocaleString('en-US')} of{' '}
+                  {goals.calories.toLocaleString('en-US')} calories
                 </ThemedText>
-              )}
-              {showNumbers && counted < meals.length && (
-                <ThemedText type="caption" themeColor="textMuted">
-                  {counted === 0
-                    ? 'We don’t have nutrition numbers for these meals yet.'
-                    : `Counts ${counted} of ${meals.length} meals. We don’t have numbers for the rest yet.`}
-                </ThemedText>
-              )}
-
-              {needsCheckIn && (
-                <ListRow
-                  title="Low FODMAP check-in"
-                  detail="The date you picked is here. What’s next?"
-                  action="Open"
-                  onPress={() => router.push('/plan/low-fodmap')}
-                />
-              )}
-              {prep?.days.includes(days[selected].weekday) && (
-                <ListRow
-                  title={`${days[selected].weekday} prep`}
-                  detail="Cook ahead for the next few days"
-                  action="Open"
-                  onPress={() => router.push(`/plan/prep-day?day=${days[selected].weekday}`)}
-                />
-              )}
-
-              {rule?.kind === 'away' ? (
-                <ThemedText type="bodyL" themeColor="textMuted" style={styles.centered}>
-                  You’re away, so nothing is planned.
-                </ThemedText>
-              ) : meals.length > 0 || hasRecipes ? (
-                <View style={styles.meals}>
-                  {meals.length > 0 && (
-                    <View style={[styles.tip, { backgroundColor: theme.bgMint }]}>
-                      <Icon name="bookmark" size={20} color="textHeading" />
-                      <View style={styles.tipText}>
-                        <ThemedText type="labelL" themeColor="textHeading">
-                          Press and hold a meal
-                        </ThemedText>
-                        <ThemedText type="bodyM" themeColor="textInk">
-                          Lock it, save it or skip it
-                        </ThemedText>
-                      </View>
-                    </View>
-                  )}
-                  {mealTypes.map((type) => {
-                    const recipe = day[type];
-                    const key = getMealKey(selected, type);
-                    if (!recipe) {
-                      if (!openTypes.includes(type)) return null;
-                      return (
-                        <ListRow
-                          key={type}
-                          title={type}
-                          detail="Nothing planned"
-                          action="Add"
-                          onPress={() => setSwapping(key)}
-                        />
-                      );
-                    }
-                    const kcal = showNumbers && recipe.nutrition && `${recipe.nutrition.kcal} kcal`;
-                    return (
-                      <WeekMealRow
-                        key={type}
-                        meal={locked.includes(key) ? `${type}, locked` : type}
-                        name={recipe.name}
-                        detail={[getTimeText(recipe), kcal]
-                          .filter(Boolean)
-                          .join(', ')}
-                        photo={recipe.photo}
-                        onPress={() => router.push(`/recipe/${recipe.id}?from=week`)}
-                        onLongPress={() => setActing(key)}
-                        onSwap={() => setSwapping(key)}
-                      />
-                    );
-                  })}
-                </View>
-              ) : (
-                <View>
-                  <ThemedText type="bodyL" themeColor="textMuted" style={styles.centered}>
-                    We don’t have a recipe that fits your allergies and diet yet, so we left this week
-                    empty.
-                  </ThemedText>
-                  <TextButton
-                    label="Change preferences"
-                    onPress={() => router.push('/plan-preferences')}
-                  />
-                </View>
               )}
             </View>
-          </DaySlide>
-        </View>
+
+            {showTotals && (
+              <View style={styles.macros}>
+                {(['protein', 'carbs', 'fat'] as const).map((macro) => (
+                  <MacroStat
+                    key={macro}
+                    value={`${total(macro)} g`}
+                    label={macro[0].toUpperCase() + macro.slice(1)}
+                    macro={macro}
+                    progress={total(macro) / goals[macro]}
+                  />
+                ))}
+              </View>
+            )}
+
+            {showNumbers && counted < meals.length && (
+              <ThemedText type="caption" themeColor="textMuted">
+                {counted === 0
+                  ? 'We don’t have nutrition numbers for these meals yet.'
+                  : `Counts ${counted} of ${meals.length} meals. We don’t have numbers for the rest yet.`}
+              </ThemedText>
+            )}
+
+            {needsCheckIn && (
+              <ListRow
+                title="Low FODMAP check-in"
+                detail="The date you picked is here. What’s next?"
+                action="Open"
+                onPress={() => router.push('/plan/low-fodmap')}
+              />
+            )}
+            {prep?.days.includes(days[selected].weekday) && (
+              <ListRow
+                title={`${days[selected].weekday} prep`}
+                detail="Cook ahead for the next few days"
+                action="Open"
+                onPress={() => router.push(`/plan/prep-day?day=${days[selected].weekday}`)}
+              />
+            )}
+
+            {rule?.kind === 'away' ? (
+              <ThemedText type="bodyL" themeColor="textMuted" style={styles.centered}>
+                You’re away, so nothing is planned.
+              </ThemedText>
+            ) : meals.length > 0 || hasRecipes ? (
+              <View style={styles.meals}>
+                {meals.length > 0 && (
+                  <ThemedText type="caption" themeColor="textMuted">
+                    Press and hold a meal to lock, save or skip it
+                  </ThemedText>
+                )}
+                {mealTypes.map((type) => {
+                  const recipe = day[type];
+                  const key = getMealKey(selected, type);
+                  if (!recipe) {
+                    if (!openTypes.includes(type)) return null;
+                    return (
+                      <ListRow
+                        key={type}
+                        title={type}
+                        detail="Nothing planned"
+                        action="Add"
+                        onPress={() => setSwapping(key)}
+                      />
+                    );
+                  }
+                  const kcal = showNumbers && recipe.nutrition && `${recipe.nutrition.kcal} calories`;
+                  return (
+                    <WeekMealRow
+                      key={type}
+                      meal={type}
+                      isLocked={locked.includes(key)}
+                      showsHold={meals[0] === recipe}
+                      name={recipe.name}
+                      detail={[getTimeText(recipe), kcal]
+                        .filter(Boolean)
+                        .join(', ')}
+                      photo={recipe.photo}
+                      onPress={() => router.push(`/recipe/${recipe.id}?from=week`)}
+                      onLongPress={() => setActing(key)}
+                      onSwap={() => setSwapping(key)}
+                    />
+                  );
+                })}
+              </View>
+            ) : (
+              <View>
+                <ThemedText type="bodyL" themeColor="textMuted" style={styles.centered}>
+                  We don’t have a recipe that fits your allergies and diet yet, so we left this week
+                  empty.
+                </ThemedText>
+                <TextButton
+                  label="Change preferences"
+                  onPress={() => router.push('/plan-preferences')}
+                />
+              </View>
+            )}
+
+            {showTotals && counted === meals.length && meals.some((recipe) => recipe.isEstimated) && (
+              <ThemedText type="caption" themeColor="textMuted">
+                Nutrition is per person, estimated from the ingredients
+              </ThemedText>
+            )}
+          </View>
+        </SlideSwitch>
       </ScrollView>
       {acting && (
         <MealActionsSheet
@@ -301,6 +303,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 6,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 22,
   },
   overscroll: {
     position: 'absolute',
@@ -339,20 +345,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-  },
-  slide: {
-    overflow: 'hidden',
-  },
-  tip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  tipText: {
-    flex: 1,
   },
   content: {
     ...column,

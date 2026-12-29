@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { TitledScreen } from '@/components/titled-screen';
+import { LockBadge } from '@/components/ui/lock-badge';
 import { OptionRow } from '@/components/ui/option-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
@@ -68,11 +69,13 @@ export default function LockMealsScreen() {
                 {dayOfMonth}
               </ThemedText>
               {mealSlots.map((slot) => (
-                <Image
-                  key={slot}
-                  source={plan[index][slot]?.photo}
-                  style={[styles.photo, { backgroundColor: theme.bgMint }]}
-                />
+                <View key={slot}>
+                  <Image
+                    source={plan[index][slot]?.photo}
+                    style={[styles.photo, { backgroundColor: theme.bgMint }]}
+                  />
+                  {locked.includes(getMealKey(index, slot)) && <LockBadge size={18} />}
+                </View>
               ))}
             </Pressable>
           );
