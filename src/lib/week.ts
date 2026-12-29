@@ -1,7 +1,7 @@
 import { matchesAllergen } from './allergens';
 import { getHolidayRule, type Holiday } from './holiday';
 import type { OnboardingAnswers } from './onboarding-answers';
-import { getShoppable, type Recipe } from './recipe';
+import { getShoppable, isWellKnown, type Recipe } from './recipe';
 import { fitsNeeds, getConflicts, getSafeRecipes, matchesCuisine } from './recipe-filters';
 
 export const mealSlots = ['Breakfast', 'Lunch', 'Dinner'] as const;
@@ -122,6 +122,7 @@ export function planMeals(
     const score = (recipe: Recipe) =>
       (isLiked(recipe) ? 0 : 4) +
       (isFavorite(recipe) ? 0 : 2) +
+      (isWellKnown(recipe) ? 0 : 1.5) +
       (reheats && !recipe.reheats ? 1 : 0) +
       getOrder(recipe);
     const pick = (type: MealType, count: number) =>
@@ -166,6 +167,8 @@ export function planMeals(
       (today.includes(recipe.id) ? 100 : 0) +
       (previous[key] === recipe.id ? 50 : 0) +
       getUses(recipe) * 2 +
+      // Everyday recipes first. The others fill in when those run out.
+      (isWellKnown(recipe) ? 0 : 6) +
       getOrder(recipe);
     const pick = choices.reduce((best, next) => (cost(next) < cost(best) ? next : best));
     meals[key] = pick.id;

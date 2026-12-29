@@ -17,6 +17,7 @@ import {
   type DraftStep,
 } from '@/lib/cookbook';
 import { goBack } from '@/lib/navigation';
+import { formatMinutes } from '@/lib/recipe-text';
 
 const none = 'None';
 const custom = 'Custom';
@@ -104,8 +105,8 @@ function StepForm({ draft, saved }: StepFormProps) {
       <ChipGroup
         title="Timer"
         titleColor="textHeading"
-        options={[none, ...presets.map((minutes) => `${minutes} min`), custom]}
-        selected={isCustom ? custom : step.timer ? `${step.timer} min` : none}
+        options={[none, ...presets.map(formatMinutes), custom]}
+        selected={isCustom ? custom : step.timer ? formatMinutes(step.timer) : none}
         onPress={handleTimer}
       />
       {isCustom && (

@@ -18,6 +18,7 @@ import {
   type DraftRecipe,
 } from '@/lib/cookbook';
 import { getPhotoUri } from '@/lib/photos';
+import { formatMinutes } from '@/lib/recipe-text';
 
 const rowPadding = { paddingVertical: 10, paddingHorizontal: 10 };
 
@@ -27,7 +28,7 @@ function describe({ servings, minutes, mealTypes }: DraftRecipe) {
   const time = parseMinutes(minutes);
   const numbers = [
     count && `${count} ${count === 1 ? 'serving' : 'servings'}`,
-    time && `${time} min`,
+    time && formatMinutes(time),
   ].filter(Boolean);
   const meals = joinNames(mealTypes);
   return [numbers.join(', '), meals && meals[0].toUpperCase() + meals.slice(1)]

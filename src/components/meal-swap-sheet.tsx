@@ -13,7 +13,7 @@ import { cookbook } from '@/lib/cookbook';
 import { kitchen, matchRecipe } from '@/lib/kitchen';
 import { showNotice } from '@/lib/notice';
 import { setMeal } from '@/lib/planner';
-import { getTimeText, type Recipe } from '@/lib/recipe';
+import { getTimeText, isWellKnown, type Recipe } from '@/lib/recipe';
 import { getSafeRecipes, recipeSearch } from '@/lib/recipe-filters';
 import { canPlan, fitsMeal, getDayNeeds, isDisliked, parseMealKey } from '@/lib/week';
 
@@ -78,7 +78,12 @@ export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
     : (recipe: Recipe) => planned.filter((meal) => meal.id === recipe.id).length;
   const options = fitting
     .filter((recipe) => !wish || rules[wish].fits(recipe))
-    .sort((a, b) => score(a) - score(b))
+    .sort(
+      (a, b) =>
+        // What is in the kitchen matters more than how common the recipe is.
+        (wish === 'Uses what I have' ? 0 : Number(isWellKnown(b)) - Number(isWellKnown(a))) ||
+        score(a) - score(b)
+    )
     .slice(0, maxOptions);
 
   const handlePick = (recipe: Recipe) => {
@@ -114,7 +119,7 @@ export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
           name={recipe.name}
           meta={
             showNumbers && recipe.nutrition
-              ? `${recipe.nutrition.kcal} kcal, ${recipe.nutrition.protein} g protein`
+              ? `${recipe.nutrition.kcal} calories, ${recipe.nutrition.protein} g protein`
               : `Serves ${recipe.serves}`
           }
           photo={recipe.photo}

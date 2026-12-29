@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { betterCourses, betterNames, familiarRecipes } from './familiar-recipes.mjs';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const output = `${root}src/constants/library.json`;
 const key = process.env.MEALDB_KEY ?? '1';
@@ -35,8 +37,9 @@ const load = (path) => import(pathToFileURL(`${root}src/${path}.ts`).href);
 const { listedAllergens } = await load('constants/allergens');
 const { matchesAllergen, mentionsAllergen } = await load('lib/allergens');
 const { findUses } = await load('lib/cookbook');
+const { getItemKey } = await load('lib/recipe');
 const { estimateNutrition, unknownFoods } = await import('./nutrition.mjs');
-const { findMinutes, toStepTitle } = await load('lib/recipe-text');
+const { findMinutes, toStepTitle, formatMinutes, toHours } = await load('lib/recipe-text');
 
 const word = (list) => new RegExp(`(?<![a-zà-ÿ])(?:${list})(?:e?s)?(?![a-zà-ÿ])`, 'i');
 
@@ -233,6 +236,119 @@ function getDiets(names, title, text, contains) {
   ].filter(Boolean);
 }
 
+// TheMealDB has no picture for these, so they get the one that looks most like them.
+const similarPhotos = {
+  'achiote paste': 'Harissa Spice',
+  'banana leaves': 'Vine Leaves',
+  'banana pepper': 'Yellow Pepper',
+  'beef tenderloin': 'Beef Fillet',
+  'black eyed peas': 'Haricot Beans',
+  'cafe la llave': 'Coffee',
+  'canned beans': 'Baked Beans',
+  'cassava flour': 'Plain Flour',
+  'coarse salt': 'Sea Salt',
+  coconut: 'Desiccated Coconut',
+  'coconut oil': 'Coconut Cream',
+  'cocoy banana': 'Banana',
+  'codfish bulljaw': 'Cod',
+  'cooking apples': 'Apples',
+  'corn on the cob': 'Sweetcorn',
+  'cottage cheese': 'Ricotta',
+  'crab meay': 'Lobster',
+  'cuban bread': 'Baguette',
+  'daikon radish': 'Radish',
+  'dark beer': 'Stout',
+  'date molasses': 'Treacle',
+  'deli ham': 'Ham',
+  'dried dill': 'Dill',
+  'dried sorrel': 'Cranberries',
+  'evaporated milk': 'Condensed Milk',
+  'farmers cheese': 'Feta',
+  'flank steak': 'Beef',
+  'frogs legs': 'Chicken Legs',
+  'gingerbread spice': 'Cinnamon',
+  'glutinous rice': 'Rice',
+  'great northern beans': 'Cannellini Beans',
+  'green papaya': 'Papaya',
+  'ground black pepper': 'Black Pepper',
+  'ground mahleb': 'Ground Ginger',
+  'ground mustard': 'Mustard Powder',
+  'ground onion': 'onion salt',
+  'ground turmeric': 'Turmeric',
+  'ground walnuts': 'Walnuts',
+  'habanero pepper': 'Scotch Bonnet',
+  'hot mint': 'Mint',
+  'ice cubes': 'Water',
+  'kaffir lime leaves': 'Lime Leaves',
+  'kampot pepper': 'Black Pepper',
+  'lamb fat': 'Lard',
+  'light raisins': 'Raisins',
+  'lima beans': 'Butter Beans',
+  longan: 'Raisins',
+  'maria cookies': 'Digestive Biscuits',
+  'morning glory': 'Spinach',
+  'mung bean paste': 'Lentils',
+  'pandan leaves': 'Bay Leaves',
+  'panquehue cheese': 'Mozzarella',
+  'pickled garlics': 'Garlic',
+  'pickled grape leaves': 'Vine Leaves',
+  'pickled scallion head brine': 'White Vinegar',
+  'pickled scallion heads': 'Spring Onions',
+  'pigs trotters': 'Pork',
+  'pimento stuffed olives': 'Green Olives',
+  plantain: 'Banana',
+  'pumpkin puree': 'Pumpkin',
+  'queso fresco': 'Feta',
+  'raw yucca': 'Potatoes',
+  'red curry paste': 'Thai Red Curry Paste',
+  'red pepper sauce': 'Hotsauce',
+  'rice flour': 'Plain Flour',
+  'rye flour': 'Strong Wholemeal Flour',
+  'salsa lizano': 'Worcestershire Sauce',
+  'sazon goya with azafran': 'Saffron',
+  'smoked ham': 'Ham',
+  'sorrel jam': 'Raspberry Jam',
+  'sour milk': 'Milk',
+  'sour pork sausage': 'Sausages',
+  'sticky rice flour': 'Plain Flour',
+  'strained yoghurt': 'Greek Yogurt',
+  'summer savoury': 'Thyme',
+  'sweet quark': 'Ricotta',
+  'swiss cheese': 'Gruyère',
+  tapioca: 'Cornstarch',
+  taro: 'Potatoes',
+  'tempura flour': 'Plain Flour',
+  'tobasco sauce': 'Hotsauce',
+  'unsalted peanuts': 'Peanuts',
+  'vanilla powder': 'Vanilla',
+  'wheat flour': 'Plain Flour',
+  'zapallo squash': 'Butternut Squash',
+};
+const getPhoto = (name) =>
+  `https://www.themealdb.com/images/ingredients/${encodeURIComponent(similarPhotos[name.toLowerCase()] ?? name)}-Small.png`;
+
+/** The names that stores in the US use. It also joins two names for the same thing. */
+const usNames = [
+  [/^(baby )?(aubergine|egg plants)$/i, 'Eggplant'], [/^courgettes?$/i, 'Zucchini'],
+  [/^(coriander|coriander leaves|cilantro leaves)$/i, 'Cilantro'], [/^(spring onions|scallions)$/i, 'Green onions'],
+  [/^rocket$/i, 'Arugula'], [/^((raw )?(frozen |king |tiger )*prawns|jumbo shrimp)$/i, 'Shrimp'],
+  [/^(lean )?minced beef$/i, 'Ground beef'], [/^minced pork$/i, 'Ground pork'], [/^lamb mince$/i, 'Ground lamb'],
+  [/^turkey mince$/i, 'Ground turkey'], [/^double cream$/i, 'Heavy cream'], [/^single cream$/i, 'Light cream'],
+  [/^caster sugar$/i, 'Superfine sugar'], [/^icing sugar$/i, 'Powdered sugar'],
+  [/^(plain flour|all purpose flour|white flour)$/i, 'All-purpose flour'], [/^(corn flour|cornflour)$/i, 'Cornstarch'],
+  [/^bicarbonate of soda$/i, 'Baking soda'], [/^(tinned tomatos|canned tomatoes)$/i, 'Canned tomatoes'],
+  [/^(cooked )?beetroot$/i, 'Beets'], [/^swede$/i, 'Rutabaga'], [/^challots$/i, 'Shallots'], [/^sweetcorn$/i, 'Corn'],
+  [/^(red|green) chilli$/i, 'Chili peppers'], [/^chilli$/i, 'Chili peppers'], [/^tomato puree|^tomato purée$/i, 'Tomato paste'],
+  [/^natural yoghurt$/i, 'Yogurt'], [/^tomato$/i, 'Tomatoes'],
+  [/^onion$/i, 'Onions'], [/^garlic clove$/i, 'Garlic'], [/^hazlenuts|shelled hazelnuts$/i, 'Hazelnuts'],
+  [/^cashew nuts$/i, 'Cashews'], [/^(clear )?honey$/i, 'Honey'], [/^gruyere( cheese)?$/i, 'Gruyère'],
+  [/^(pak choi|baby pak koi|bok choi)$/i, 'Bok choy'], [/^(white|savoy) cabbage$/i, 'Cabbage'],
+  [/^crab meay$/i, 'Crab meat'], [/^(potatoes|floury potatoes)$/i, 'Potatoes'], [/^leek$/i, 'Leeks'],
+];
+const toUsName = (name) => usNames.find(([pattern]) => pattern.test(name))?.[1] ?? name;
+
+const aisles = new Map();
+
 const skipped = {};
 const skip = (reason) => void (skipped[reason] = (skipped[reason] ?? 0) + 1);
 
@@ -253,7 +369,8 @@ function toRecipe(meal) {
 
   const names = rows.map((row) => row.name);
   const written = clean(meal.strMeal).replace(/\s*\(.*\)$/, '').replace(/ recipe$/i, '');
-  const title = /[a-z]/.test(written) ? written : capitalize(written.toLowerCase());
+  const cased = /[a-z]/.test(written) ? written : capitalize(written.toLowerCase());
+  const title = betterNames[cased] ?? cased;
   const text = steps.join(' ');
   // Includes the notes that are left out of the steps, since those can name allergens too.
   const allText = meal.strInstructions;
@@ -277,40 +394,52 @@ function toRecipe(meal) {
       name: capitalize(row.name),
       amount: row.amount,
       aisle: getAisle(row.name),
-      photo: `https://www.themealdb.com/images/ingredients/${encodeURIComponent(row.name)}-Small.png`,
+      photo: getPhoto(row.name),
     });
   }
   const isSeasoning = (item) =>
     item.aisle === 'Pantry' && !/oil|vinegar|sauce|sugar|syrup|honey|yeast|starch|ketchup/i.test(item.name);
 
   const site = meal.strSource && URL.canParse(meal.strSource) ? new URL(meal.strSource) : undefined;
-  const course = getCourse(meal);
+  const course = betterCourses[title] ?? getCourse(meal);
   const serves = getServes(text, items, course);
+  // The steps use the original names, so they are matched before the names change.
+  const uses = steps.map((detail) => findUses(detail, items));
+  const nutrition = getNutrition(items, serves);
+  for (const item of items) {
+    item.name = toUsName(item.name);
+    // One aisle for each name, or the same thing would be on the shopping list twice.
+    const key = getItemKey(item);
+    if (!aisles.has(key)) aisles.set(key, item.aisle);
+    item.aisle = aisles.get(key);
+  }
   return {
     id: `mealdb-${meal.idMeal}`,
     name: title,
     photo: `${meal.strMealThumb}/large`,
     cuisine: meal.strArea ? (cuisines[meal.strArea] ?? meal.strArea) : undefined,
     course,
+    isFamiliar: familiarRecipes.includes(title) || undefined,
     diets: getDiets(names, meal.strMeal, allText, contains),
     contains,
     reheats: (course === 'Main' && reheats.test(title)) || undefined,
     minutes: estimateMinutes(steps),
     serves,
-    nutrition: getNutrition(items, serves),
+    nutrition,
     isEstimated: true,
     ingredients: items.filter((item) => !isSeasoning(item)),
     seasonings: items.filter(isSeasoning),
     tools: [],
-    steps: steps.map((detail) => {
-      const minutes = findMinutes(detail);
+    steps: steps.map((written, index) => {
+      const minutes = findMinutes(written);
+      const detail = toHours(written);
       const stepTitle = toStepTitle(detail);
       return {
         title: stepTitle,
         detail,
-        duration: minutes && `${minutes} min`,
+        duration: minutes && formatMinutes(minutes),
         timer: minutes && { minutes, name: stepTitle },
-        ingredients: findUses(detail, items).map((id) => {
+        ingredients: uses[index].map((id) => {
           const { name, amount } = items.find((item) => item.id === id);
           return { name, amount };
         }),
@@ -371,6 +500,11 @@ const meals = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : await download(
 const recipes = meals
   .flatMap((meal) => toRecipe(meal) ?? [])
   .sort((a, b) => mix(a.id) - mix(b.id) || a.id.localeCompare(b.id));
+// The everyday ones go first, in the order of the list.
+const getRank = ({ name }) => familiarRecipes.indexOf(name) >>> 0;
+recipes.sort((a, b) => getRank(a) - getRank(b));
+const lost = familiarRecipes.filter((name) => !recipes.some((recipe) => recipe.name === name));
+if (lost.length > 0) console.warn('Not in the library:', lost.join(', '));
 fs.writeFileSync(output, `[\n${recipes.map((recipe) => JSON.stringify(recipe)).join(',\n')}\n]\n`);
 console.log(`${recipes.length} of ${meals.length} recipes saved. Left out:`, skipped);
 if (unknownFoods.size > 0) console.log('No nutrition for:', [...unknownFoods.keys()].join(', '));

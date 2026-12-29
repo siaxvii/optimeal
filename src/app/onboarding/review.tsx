@@ -33,7 +33,7 @@ function describeList(items: string[]) {
 function describeNutrition({ nutrition, targets }: OnboardingAnswers) {
   if (nutrition === 'balanced') return 'Balanced, no numbers';
   if (nutrition === 'protein') return 'Higher protein';
-  const parts = [`${Number(targets.calories).toLocaleString('en-US')} kcal`];
+  const parts = [`${Number(targets.calories).toLocaleString('en-US')} calories`];
   if (targets.protein) parts.push(`${Number(targets.protein)} g protein`);
   if (targets.carbs) parts.push(`${Number(targets.carbs)} g carbs`);
   if (targets.fat) parts.push(`${Number(targets.fat)} g fat`);

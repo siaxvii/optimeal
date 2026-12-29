@@ -9,6 +9,7 @@ import { TextButton } from '@/components/ui/text-button';
 import { useEditing } from '@/hooks/use-editing';
 import { cookbook, parseMinutes, parseServings } from '@/lib/cookbook';
 import { isWater } from '@/lib/recipe';
+import { formatMinutes } from '@/lib/recipe-text';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -69,7 +70,7 @@ export default function CheckImportScreen() {
       <ListRow
         title="Servings and time"
         detail={
-          [servings && plural(servings, 'serving'), minutes && `${minutes} min`]
+          [servings && plural(servings, 'serving'), minutes && formatMinutes(minutes)]
             .filter(Boolean)
             .join(', ') || 'Not found'
         }

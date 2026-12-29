@@ -15,6 +15,7 @@ import { planner } from '@/lib/planner';
 import { getPrepDay, prepWeekdays, toLabelPage } from '@/lib/prep';
 import { printPage } from '@/lib/print-page';
 import { plural } from '@/lib/week';
+import { formatMinutes } from '@/lib/recipe-text';
 
 export default function PrepDayScreen() {
   const params = useLocalSearchParams<{ day?: string }>();
@@ -56,7 +57,7 @@ export default function PrepDayScreen() {
     <TitledScreen
       gap={10}
       title={`${day} prep`}
-      subtitle={`About ${minutes} minutes. Makes ${plural(mealCount, 'meal')}.`}
+      subtitle={`About ${formatMinutes(minutes)}. Makes ${plural(mealCount, 'meal')}.`}
       subtitleType="bodyM"
       footer={
         <>
@@ -76,12 +77,12 @@ export default function PrepDayScreen() {
           <OptionRow
             key={title}
             title={title}
-            detail={`${detail}, ${time} min`}
+            detail={`${detail}, ${formatMinutes(time)}`}
             selected={done.includes(title)}
             onPress={() => setDone(toggle(done, title))}
           />
         ) : (
-          <ListRow key={title} title={title} detail={detail} action={`${time} min`} />
+          <ListRow key={title} title={title} detail={detail} action={formatMinutes(time)} />
         )
       )}
       <Banner

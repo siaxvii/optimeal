@@ -81,6 +81,23 @@ export function findMinutes(text: string): number | undefined {
   return value > 0 && value <= 24 * 60 ? value : undefined;
 }
 
+/** Such as "45 min", "2 hr" or "1 hr 10 min". */
+export function formatMinutes(minutes: number) {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} hr${rest > 0 ? ` ${rest} min` : ''}`;
+}
+
+/** Changes "bake for 70 minutes" into "bake for 1 hr 10 min". Shorter times stay as written. */
+export const toHours = (text: string) =>
+  text.replace(
+    /(?<![\d.:/])(\d{2,4})(?:\s*(?:-|–|to)\s*(\d{2,4}))?[\s-]*(?:minutes?|mins?)\b/gi,
+    (written, first: string, last?: string) => {
+      if (Math.max(Number(first), Number(last ?? 0)) < 60) return written;
+      return [first, last].flatMap((time) => (time ? formatMinutes(Number(time)) : [])).join(' to ');
+    }
+  );
+
 export type ImportedRecipe = {
   name: string;
   servings: string;
@@ -90,6 +107,9 @@ export type ImportedRecipe = {
   author?: string;
 };
 
+const shortTitle = 16;
+const longTitle = 56;
+
 /** Makes a short title from the start of a step. */
 export function toStepTitle(text: string) {
   // "Meanwhile" and "In a large bowl" don't say what to do, so the title starts after them.
@@ -97,14 +117,40 @@ export function toStepTitle(text: string) {
     /^(?:(?:meanwhile|in the meantime|first|firstly|next|then|now|finally|after that|(?:in|on|using) an? [^,.;:]{3,30}|in the same [^,.;:]{3,20})[,:]?\s+)(?=\S+\s+\S)/i,
     (start) => (/[,:]\s+$/.test(start) || /^(then|now|next|finally)\s/i.test(start) ? '' : start)
   );
-  const parts = action.split(/(?<=[.!:;,])\s+/);
-  // One word, such as "Add", needs what comes after it.
+  // "When the sauce has thickened, stir in the prawns" is about the prawns.
+  const [, afterClause] =
+    action.match(/^(?:while|when|once|after|as|though|although|before|with)\b[^,.;:]*,\s+(\S+\s.+)/is) ?? [];
+  const parts = (afterClause ?? action).split(/(?<=[.!:;,])\s+/);
+  // One word, such as "Add", needs what comes after it. So does "If you use canned beans".
   let sentence = parts[0];
-  if (!/\s/.test(sentence) && !/[.!]$/.test(sentence) && parts[1]) sentence += ` ${parts[1]}`;
-  sentence = sentence.replace(/[.!:;,]$/, '');
-  if (sentence.length <= 40) return capitalize(sentence);
-  const cut = sentence.slice(0, 40);
-  return `${capitalize(cut.slice(0, cut.lastIndexOf(' ')))}…`;
+  if ((!/\s/.test(sentence) || /^if\b/i.test(sentence)) && !/[.!]$/.test(sentence) && parts[1]) sentence += ` ${parts[1]}`;
+  sentence = sentence.replace(/[.!:;,]$/, '').replace(/ (and|then|or|when)$/i, '');
+  // Half of an "if" sentence says something else, so it stays whole.
+  if (sentence.length <= longTitle || /^if\b/i.test(sentence)) return capitalize(sentence);
+  // Ends before a new thought, so the title is never cut off halfway. The step has the rest.
+  // Not after "you will need", which has to go on.
+  const pauses =
+    /(?<!\b(?:need|needs|want|have|has|going|able|used|ready|like|try))(?:,? (?:and|until|then|so|while|for|to|with|before|making)\b)/g;
+  const places = / (?:\(|–|in|into|on|over|from|against|as)(?:\b| )/g;
+  const findEnds = (pattern: RegExp) => [...sentence.matchAll(pattern)].map(({ index }) => index);
+  const findEnd = (pattern: RegExp) =>
+    findEnds(pattern).findLast((index) => index >= shortTitle && index <= longTitle);
+  const end =
+    findEnd(pauses) ??
+    findEnd(places) ??
+    [...findEnds(pauses), ...findEnds(places)]
+      .filter((index) => index > longTitle)
+      .sort((a, b) => a - b)[0];
+  return capitalize(sentence.slice(0, end).replace(/,? (?:and|then|or|when)$/i, ''));
+}
+
+/** What a step says after its title. Empty when the title says it all. */
+export function getStepRest({ title, detail }: { title: string; detail: string }) {
+  const text = detail.trim();
+  if (!text.toLowerCase().startsWith(title.toLowerCase())) return text;
+  const rest = text.slice(title.length);
+  // The title can end in the middle of a sentence. That sentence has to stay whole.
+  return /^([.!]|$)/.test(rest) ? rest.replace(/^[.!]\s*/, '') : text;
 }
 
 const ingredientHeading = /^(ingredients?|you.ll need|what you need|shopping list)\b[^a-z]*$/i;

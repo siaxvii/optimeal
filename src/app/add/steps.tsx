@@ -10,6 +10,7 @@ import { findFoodPhoto } from '@/constants/foods';
 import { useTheme } from '@/hooks/use-theme';
 import { updateEditing, type DraftRecipe, type DraftStep } from '@/lib/cookbook';
 import { getPhotoUri } from '@/lib/photos';
+import { formatMinutes } from '@/lib/recipe-text';
 
 const rowPadding = { paddingVertical: 10, paddingHorizontal: 10 };
 
@@ -94,7 +95,7 @@ export default function StepsScreen() {
                 padding={rowPadding}
                 title={title}
                 detail={
-                  step.timer ? `${step.timer} min timer` : step.photo ? 'Photo added' : 'No timer'
+                  step.timer ? `${formatMinutes(step.timer)} timer` : step.photo ? 'Photo added' : 'No timer'
                 }
                 photo={getStepPhoto(step, draft)}
                 action="Edit"

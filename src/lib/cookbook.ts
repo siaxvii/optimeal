@@ -2,7 +2,7 @@ import { recipes } from '@/constants/recipes';
 
 import { joinNames } from './allergens';
 import { isWater, type AmountRow, type Recipe } from './recipe';
-import { findMinutes, findSeasoning, parseIngredient, toStepTitle, type ImportedRecipe } from './recipe-text';
+import { findMinutes, findSeasoning, formatMinutes, type ImportedRecipe, parseIngredient, toStepTitle } from './recipe-text';
 import { createStore } from './store';
 
 export type DraftStep = {
@@ -210,7 +210,7 @@ export function toRecipe(draft: DraftRecipe, getPhoto: (photo: string) => string
     steps: draft.steps.map((step) => ({
       title: step.title || 'Untitled step',
       detail: step.detail,
-      duration: step.timer ? `${step.timer} min` : undefined,
+      duration: step.timer ? formatMinutes(step.timer) : undefined,
       timer: step.timer ? { minutes: step.timer, name: step.title || 'Timer' } : undefined,
       ingredients: step.uses.flatMap((id) => names.get(id) ?? []),
       tip: step.doneWhen ? { title: 'How to tell it’s done', body: step.doneWhen } : undefined,
