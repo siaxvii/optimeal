@@ -1,15 +1,18 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyMessage } from '@/components/empty-message';
 import { FilterSheet } from '@/components/filter-sheet';
 import { Screen } from '@/components/screen';
+import { SlideSwitch } from '@/components/slide-switch';
 import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { RecipeTile } from '@/components/ui/recipe-tile';
+import { SaveButton } from '@/components/ui/save-button';
 import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
@@ -22,6 +25,9 @@ import { plural } from '@/lib/week';
 
 /** How many recipes to add at a time. Hundreds of photos at once are slow on a phone. */
 const pageSize = 24;
+/** About as many as fit on the screen. */
+const preloadCount = 4;
+const preloadDelay = 1000;
 
 export default function RecipesScreen() {
   const { answers } = useOnboarding();
@@ -31,9 +37,25 @@ export default function RecipesScreen() {
   const [shown, setShown] = useState(pageSize);
 
   const { showNumbers } = getNutritionView(answers);
-  const results = filterRecipes(answers, search);
+  // The tabs react at once. The recipes follow, because a page of them takes longer to draw.
+  const tab = useDeferredValue(search.tab);
+  const results = filterRecipes(answers, { ...search, tab });
   const isEmpty = results.length === 0;
   const query = search.query.trim();
+  const tabs = getRecipeTabs(answers);
+
+  // Gets the first photos of every tab, so the cards don't slide in empty.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const photos = getRecipeTabs(answers).flatMap((name) =>
+        filterRecipes(answers, { query: '', tab: name, filters: noFilters })
+          .slice(0, preloadCount)
+          .flatMap(({ photo }) => (typeof photo === 'string' ? photo : []))
+      );
+      Image.prefetch([...new Set(photos)]).catch(() => {});
+    }, preloadDelay);
+    return () => clearTimeout(timer);
+  }, [answers]);
 
   const clearAll = () => recipeSearch.set({ query: '', tab: 'All', filters: noFilters });
 
@@ -116,20 +138,20 @@ export default function RecipesScreen() {
         ) : (
           <>
             <ListRow
-              icon="basket"
+              icon="refrigerator"
               title="Cook with what you have"
               detail={
                 have.length > 0
                   ? `${plural(have.length, 'item')} in your kitchen`
                   : 'Tell us what’s in your fridge'
               }
-              action={have.length > 0 ? 'See' : 'Add'}
+              action="Add items"
               onPress={() => router.push('/kitchen')}
             />
 
             <Tabs
               scrolls
-              options={getRecipeTabs(answers)}
+              options={tabs}
               value={search.tab}
               onChange={(tab) => {
                 recipeSearch.set({ tab });
@@ -137,29 +159,32 @@ export default function RecipesScreen() {
               }}
             />
 
-            <View style={styles.grid}>
-              {results.slice(0, shown).map((recipe) => (
-                <View key={recipe.id} style={styles.tile}>
-                  <RecipeTile
-                    name={recipe.name}
-                    meta={[
-                      getTimeText(recipe),
-                      showNumbers && recipe.nutrition && `${recipe.nutrition.protein} g protein`,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                    photo={recipe.photo}
-                    onPress={() => router.push(`/recipe/${recipe.id}`)}
-                  />
-                </View>
-              ))}
-            </View>
-            {results.length > shown && (
-              <TextButton
-                label={`Show more of ${results.length} recipes`}
-                onPress={() => setShown(shown + pageSize)}
-              />
-            )}
+            <SlideSwitch index={tabs.indexOf(tab)} edge={16} style={styles.results}>
+              <View style={styles.grid}>
+                {results.slice(0, shown).map((recipe) => (
+                  <View key={recipe.id} style={styles.tile}>
+                    <RecipeTile
+                      name={recipe.name}
+                      meta={[
+                        getTimeText(recipe),
+                        showNumbers && recipe.nutrition && `${recipe.nutrition.protein} g protein`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                      photo={recipe.photo}
+                      onPress={() => router.push(`/recipe/${recipe.id}`)}
+                      action={<SaveButton recipeId={recipe.id} name={recipe.name} />}
+                    />
+                  </View>
+                ))}
+              </View>
+              {results.length > shown && (
+                <TextButton
+                  label={`Show more of ${results.length} recipes`}
+                  onPress={() => setShown(shown + pageSize)}
+                />
+              )}
+            </SlideSwitch>
           </>
         )}
       </Screen>
@@ -184,6 +209,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  results: {
+    gap: 14,
   },
   grid: {
     flexDirection: 'row',

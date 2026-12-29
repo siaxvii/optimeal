@@ -6,9 +6,9 @@ import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
+import { dietNames, toggleDiet } from '@/lib/diets';
 import { filterRecipes, noFilters, recipeSearch, type RecipeFilters } from '@/lib/recipe-filters';
 
-const diets = ['Pescatarian', 'Vegetarian', 'Vegan', 'Gluten free'];
 const cuisines = [
   'Mediterranean', 'Mexican', 'Thai', 'Indian', 'Japanese', 'Italian', 'Chinese', 'Vietnamese',
   'Jamaican', 'Turkish', 'British', 'American',
@@ -56,9 +56,9 @@ export function FilterSheet({ onClose }: { onClose: () => void }) {
       <ChipGroup
         titleType="labelL"
         title="Diet"
-        options={diets}
+        options={dietNames}
         selected={filters.diets}
-        onPress={(diet) => change({ diets: toggle(filters.diets, diet) })}
+        onPress={(diet) => change({ diets: toggleDiet(filters.diets, diet) })}
       />
       <ChipGroup
         titleType="labelL"

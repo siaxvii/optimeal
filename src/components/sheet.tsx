@@ -50,7 +50,11 @@ export function Sheet({
       onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'web' ? undefined : 'padding'}
-        style={[styles.backdrop, { backgroundColor: theme.brandPine, paddingTop: insets.top + 24 }]}>
+        style={[
+          styles.backdrop,
+          // The last two digits are 40% opacity.
+          { backgroundColor: `${theme.brandPine}66`, paddingTop: insets.top + 24 },
+        ]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close"

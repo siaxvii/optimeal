@@ -1,5 +1,6 @@
-import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { router, Tabs } from 'expo-router';
+import { useEffect, type ComponentProps } from 'react';
+import { Easing } from 'react-native';
 
 import { TabBar, type TabName } from '@/components/ui/tab-bar';
 
@@ -27,11 +28,52 @@ function AppTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   return <TabBar active={active} onChange={handleChange} />;
 }
 
+type TabOptions = Exclude<
+  NonNullable<ComponentProps<typeof Tabs>['screenOptions']>,
+  (...args: never[]) => unknown
+>;
+
+/**
+ * The next screen pushes in while it fades over the last one. Both are solid around the middle, so
+ * the background never shows through.
+ */
+const transition: TabOptions = {
+  animation: 'shift',
+  transitionSpec: {
+    animation: 'timing',
+    config: { duration: 320, easing: Easing.out(Easing.cubic) },
+  },
+  sceneStyleInterpolator: ({ current: { progress } }) => ({
+    sceneStyle: {
+      opacity: progress.interpolate({
+        inputRange: [-1, -0.4, 0.4, 1],
+        outputRange: [0, 1, 1, 0],
+      }),
+      transform: [
+        {
+          translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-64, 0, 64] }),
+        },
+      ],
+    },
+  }),
+};
+
+/** Lets the first tab appear before the others are made. */
+const preloadDelay = 800;
+
 export default function TabLayout() {
+  // Otherwise a tab is made while it slides in for the first time, and that stutters.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const name of names) router.prefetch(`/${routes[name]}`);
+    }, preloadDelay);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
-      screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true }}>
+      screenOptions={{ headerShown: false, ...transition, tabBarHideOnKeyboard: true }}>
       {names.map((name) => (
         <Tabs.Screen key={name} name={routes[name]} options={{ title: name }} />
       ))}
