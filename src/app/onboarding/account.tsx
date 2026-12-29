@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 
 export default function AccountScreen() {
-  // TODO: Sign in with Apple, Google or email first. For now every choice continues as a guest.
+  // TODO: Sign in with Apple or Google first. For now both continue as a guest.
   const handleContinue = () => router.push('/onboarding/household');
 
   return (
@@ -17,7 +17,10 @@ export default function AccountScreen() {
       description="So your week and recipes are there on any device. Skip it if you’d rather."
       footer={
         <>
-          <PrimaryButton label="Continue with email" onPress={handleContinue} />
+          <PrimaryButton
+            label="Continue with email"
+            onPress={() => router.push('/onboarding/sign-up')}
+          />
           <TextButton label="Continue as guest" onPress={handleContinue} />
         </>
       }>

@@ -1,18 +1,29 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Icon } from '@/components/ui/icon';
 import { OnboardingHeader } from '@/components/ui/onboarding-header';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type OnboardingScreenProps = {
   title: string;
   description?: string;
   /** Shows the back button and progress when set. */
   step?: number;
+  /** Shows a back button on its own, for screens that are not a step. */
+  showBack?: boolean;
   children: ReactNode;
   /** Buttons that stay at the bottom while the content scrolls. */
   footer: ReactNode;
@@ -23,10 +34,12 @@ export function OnboardingScreen({
   title,
   description,
   step,
+  showBack = false,
   children,
   footer,
 }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme();
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
@@ -38,10 +51,21 @@ export function OnboardingScreen({
       behavior={Platform.OS === 'android' ? 'padding' : undefined}
       style={styles.screen}>
       <ThemedView type="bgCanvas" style={[styles.screen, { paddingTop: Math.max(insets.top, 16) }]}>
-        <StatusBar style="auto" />
+        <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
         {step !== undefined && (
           <View style={styles.header}>
             <OnboardingHeader step={step} onBack={handleBack} />
+          </View>
+        )}
+        {step === undefined && showBack && (
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={handleBack}
+              style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+              <Icon name="back" />
+            </Pressable>
           </View>
         )}
         <ScrollView
@@ -80,6 +104,17 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     // The back button's touch area reaches past the header.
     zIndex: 1,
+  },
+  // A 44pt touch target. The arrow lines up with the screen margin.
+  back: {
+    width: 44,
+    height: 44,
+    marginLeft: -19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   scroll: {
     flex: 1,

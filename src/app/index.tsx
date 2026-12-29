@@ -1,19 +1,27 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MealMosaic } from '@/components/meal-mosaic';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { Brand, BrandFonts, Spacing, Typography } from '@/constants/theme';
+import { supabase } from '@/lib/supabase';
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
   const handleGetStarted = () => router.push('/onboarding/account');
-  // TODO: Sign in first, then open the week plan.
-  const handleSignIn = () => router.replace('/home');
+  const handleSignIn = () => router.push('/onboarding/sign-in');
+
+  // Skips this screen for people who are still signed in from last time.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace('/home');
+    });
+  }, []);
 
   return (
     <View style={styles.screen}>
