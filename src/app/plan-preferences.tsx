@@ -6,25 +6,24 @@ import { BackButton } from '@/components/back-button';
 import { ChipGroup } from '@/components/chip-group';
 import { formatDates } from '@/components/date-field';
 import { Screen } from '@/components/screen';
-import { SignOutButton } from '@/components/sign-out-button';
 import { ThemedText } from '@/components/themed-text';
 import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { Slider } from '@/components/ui/slider';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
 import { getNutritionView, useWeek } from '@/hooks/use-week';
+import { dietNames, toggleDiet } from '@/lib/diets';
 import { joinNames } from '@/lib/allergens';
 import { finishAnswers, getAnswers } from '@/lib/onboarding-answers';
 import { planner } from '@/lib/planner';
 import { getMealKeys, plural } from '@/lib/week';
 
 const noRestrictions = 'No restrictions';
-const diets = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free'];
 const cuisines = ['Mediterranean', 'Mexican', 'Thai', 'Indian', 'Japanese', 'Italian'];
 const more = '+ More';
 
 const sliders = [
-  { key: 'calories', label: 'Calories', unit: 'kcal', min: 1000, max: 2600, step: 50, color: 'brandPine' },
+  { key: 'calories', label: 'Calories', unit: 'cal', min: 1000, max: 2600, step: 50, color: 'brandPine' },
   { key: 'protein', label: 'Protein', unit: 'g', min: 40, max: 180, step: 5, color: 'macroProtein' },
   { key: 'carbs', label: 'Carbs', unit: 'g', min: 50, max: 330, step: 5, color: 'macroCarbs' },
   { key: 'fat', label: 'Fat', unit: 'g', min: 20, max: 125, step: 5, color: 'macroFat' },
@@ -102,10 +101,10 @@ export default function PlanPreferencesScreen() {
         <ChipGroup
           title="Dietary needs"
           titleColor="textHeading"
-          options={[noRestrictions, ...withPicked(diets, answers.diets)]}
+          options={[noRestrictions, ...dietNames]}
           selected={answers.diets.length === 0 ? noRestrictions : answers.diets}
           onPress={(diet) =>
-            update({ diets: diet === noRestrictions ? [] : toggle(answers.diets, diet) })
+            update({ diets: diet === noRestrictions ? [] : toggleDiet(answers.diets, diet) })
           }
         />
       </View>
@@ -192,9 +191,6 @@ export default function PlanPreferencesScreen() {
           onPress={() => router.push('/plan/holiday')}
         />
       </View>
-
-      {/* TODO: Move to the profile screen (U1 in Figma) once it exists. */}
-      <SignOutButton />
     </Screen>
   );
 }

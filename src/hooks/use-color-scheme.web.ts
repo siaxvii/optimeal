@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 
-import { ColorMode } from '@/constants/theme';
+import { appearance } from '@/lib/appearance';
 
 function subscribe(onStoreChange: () => void) {
   const subscription = Appearance.addChangeListener(onStoreChange);
@@ -15,5 +15,6 @@ export function useColorScheme() {
     Appearance.getColorScheme,
     () => 'light' as const
   );
-  return ColorMode === 'system' ? systemScheme : ColorMode;
+  const { mode } = appearance.useValue();
+  return mode === 'system' ? systemScheme : mode;
 }

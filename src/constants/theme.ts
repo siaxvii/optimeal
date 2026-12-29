@@ -7,12 +7,6 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-/**
- * Set to 'system' to follow the phone's light or dark mode. Also set "userInterfaceStyle" to
- * "automatic" in app.json, so the keyboard and other system parts match.
- */
-export const ColorMode = 'light' as 'light' | 'dark' | 'system';
-
 export const Colors = {
   light: {
     text: '#000000',
@@ -131,6 +125,7 @@ export const BrandFonts = {
   regular: 'IBMPlexSans_400Regular',
   medium: 'IBMPlexSans_500Medium',
   semiBold: 'IBMPlexSans_600SemiBold',
+  bold: 'IBMPlexSans_700Bold',
 } as const;
 
 /** Figma text styles. Display/XL in Figma is displayXL here. */

@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyMessage } from '@/components/empty-message';
-import { Screen } from '@/components/screen';
+import { column, Screen } from '@/components/screen';
+import { Icon } from '@/components/ui/icon';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { useOnboarding } from '@/hooks/use-onboarding';
@@ -19,6 +21,18 @@ export function EmptyWeek() {
   return (
     <Screen
       bottomInset={false}
+      header={
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            hitSlop={10}
+            onPress={() => router.push('/settings')}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Icon name="settings" size={22} color="textHeading" />
+          </Pressable>
+        </View>
+      }
       footer={
         <>
           <PrimaryButton label="Plan my week" onPress={() => router.push('/onboarding/generating')} />
@@ -37,3 +51,14 @@ export function EmptyWeek() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    ...column,
+    alignItems: 'flex-end',
+    paddingHorizontal: 24,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+});
