@@ -1,0 +1,7 @@
+import { router, type Href } from 'expo-router';
+
+/** Goes back, or to the fallback when the screen was opened from a link. */
+export function goBack(fallback: Href) {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback);
+}

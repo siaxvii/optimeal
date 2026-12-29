@@ -2,6 +2,7 @@ import { Image, type ImageProps } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 
 import { Icon } from './icon';
 
@@ -10,11 +11,12 @@ type MealRowProps = {
   slot: string;
   name: string;
   meta: string;
-  photo: ImageProps['source'];
+  /** Shows a plain mint square when missing. */
+  photo?: ImageProps['source'];
   swapIconSize?: number;
   /** Opens the recipe. */
   onPress?: () => void;
-  /** Opens alternatives. */
+  /** Opens alternatives. The swap button is hidden without it. */
   onSwap?: () => void;
 };
 
@@ -27,13 +29,15 @@ export function MealRow({
   onPress,
   onSwap,
 }: MealRowProps) {
+  const theme = useTheme();
+
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => [styles.meal, pressed && styles.pressed]}>
-        <Image source={photo} style={styles.photo} />
+        <Image source={photo} style={[styles.photo, { backgroundColor: theme.bgMint }]} />
         <View style={styles.text}>
           <ThemedText type="caption" themeColor="textAccent">
             {slot}
@@ -46,14 +50,16 @@ export function MealRow({
           </ThemedText>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Swap ${name}`}
-        hitSlop={12}
-        onPress={onSwap}
-        style={({ pressed }) => pressed && styles.pressed}>
-        <Icon name="swap" size={swapIconSize} color="textMuted" />
-      </Pressable>
+      {onSwap ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Swap ${name}`}
+          hitSlop={12}
+          onPress={onSwap}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Icon name="swap" size={swapIconSize} color="textMuted" />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

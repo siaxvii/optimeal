@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,21 +9,35 @@ import { Icon } from './icon';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
+  /** Only reads the label aloud, for a search box with its own placeholder. */
+  hideLabel?: boolean;
   help?: string;
   /** Shows the error state, with this message in place of the help text. */
   error?: string;
   searchIcon?: boolean;
+  /** Shown at the end of the box, such as a filter button. */
+  trailing?: ReactNode;
 };
 
-export function TextField({ label, help, error, searchIcon = false, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hideLabel = false,
+  help,
+  error,
+  searchIcon = false,
+  trailing,
+  ...rest
+}: TextFieldProps) {
   const theme = useTheme();
   const message = error ?? help;
 
   return (
     <View style={styles.field}>
-      <ThemedText type="labelM" themeColor="textInk">
-        {label}
-      </ThemedText>
+      {!hideLabel && (
+        <ThemedText type="labelM" themeColor="textInk">
+          {label}
+        </ThemedText>
+      )}
       <View
         style={[
           styles.box,
@@ -35,8 +50,9 @@ export function TextField({ label, help, error, searchIcon = false, ...rest }: T
           accessibilityHint={message}
           placeholderTextColor={theme.textMuted}
           {...rest}
-          style={[styles.input, { color: theme.textInk }]}
+          style={[styles.input, rest.multiline && styles.multiline, { color: theme.textInk }]}
         />
+        {trailing}
       </View>
       {message ? (
         <ThemedText
@@ -69,5 +85,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     // Inside the input, so tapping anywhere in the box focuses it.
     paddingVertical: 14,
+  },
+  multiline: {
+    minHeight: 120,
+    textAlignVertical: 'top',
   },
 });

@@ -28,7 +28,7 @@ export function ChecklistRow({
     <Pressable
       accessibilityRole="checkbox"
       aria-checked={checked}
-      accessibilityLabel={`${name}, ${amount}`}
+      accessibilityLabel={[name, amount].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,

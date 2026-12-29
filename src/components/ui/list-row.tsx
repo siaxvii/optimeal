@@ -10,19 +10,23 @@ type ListRowProps = {
   /** Label on the right, such as "Edit". */
   action?: string;
   photo?: ImageProps['source'];
+  /** Padding inside the row, as in the denser lists in Figma. */
+  padding?: { paddingVertical: number; paddingHorizontal: number };
   onPress?: () => void;
 };
 
-export function ListRow({ title, detail, action, photo, onPress }: ListRowProps) {
+export function ListRow({ title, detail, action, photo, padding, onPress }: ListRowProps) {
   const theme = useTheme();
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: theme.bgSurface, borderColor: theme.lineSubtle },
+        padding,
         pressed && styles.pressed,
       ]}>
       {photo ? <Image source={photo} style={styles.photo} /> : null}

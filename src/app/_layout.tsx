@@ -8,6 +8,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { NoticeHost } from '@/components/notice-host';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAnswersSync } from '@/hooks/use-onboarding';
 
@@ -33,6 +34,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="onboarding/generating" options={{ animation: 'fade', animationDuration: 200 }} />
       </Stack>
+      <NoticeHost />
     </ThemeProvider>
   );
 }

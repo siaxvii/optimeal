@@ -34,8 +34,12 @@ type TabsProps<T extends string> = {
 
 /** Underlined tabs for picking one option, such as Ingredients or Steps. */
 export function Tabs<T extends string>({ options, value, onChange }: TabsProps<T>) {
+  const theme = useTheme();
+
   return (
-    <View accessibilityRole="tablist" style={styles.tabs}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.tabs, { borderBottomColor: theme.lineSubtle }]}>
       {options.map((option) => (
         <TabItem
           key={option}
@@ -52,6 +56,7 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     gap: 24,
+    borderBottomWidth: 1,
   },
   tab: {
     alignItems: 'center',

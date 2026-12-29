@@ -13,39 +13,46 @@ const macroColors = {
 type MacroStatProps = {
   value: string;
   label: string;
-  /** Share of the daily goal, from 0 to 1. */
-  progress: number;
+  /** Share of the daily goal, from 0 to 1. Shows a bar when set. */
+  progress?: number;
   macro?: keyof typeof macroColors;
 };
 
 export function MacroStat({ value, label, progress, macro = 'protein' }: MacroStatProps) {
   const theme = useTheme();
-  const percent = Math.min(Math.max(progress, 0), 1) * 100;
 
   return (
-    <View style={styles.stat}>
+    <View style={[styles.stat, progress !== undefined && styles.withBar]}>
       <ThemedText type="titleM" themeColor="textInk">
         {value}
       </ThemedText>
       <ThemedText type="caption" themeColor="textMuted">
         {label}
       </ThemedText>
-      <View style={[styles.track, { backgroundColor: theme.lineSoft }]}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${percent}%`, backgroundColor: theme[macroColors[macro]] },
-          ]}
-        />
-      </View>
+      {progress !== undefined && (
+        <View style={[styles.track, { backgroundColor: theme.lineSoft }]}>
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${Math.min(Math.max(progress, 0), 1) * 100}%`,
+                backgroundColor: theme[macroColors[macro]],
+              },
+            ]}
+          />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   stat: {
-    minWidth: 108,
+    flex: 1,
     gap: 4,
+  },
+  withBar: {
+    minWidth: 90,
   },
   track: {
     height: 6,

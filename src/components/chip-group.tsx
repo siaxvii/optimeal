@@ -8,17 +8,27 @@ type ChipGroupProps = {
   options: readonly string[];
   selected: string | readonly string[];
   onPress: (option: string) => void;
+  /** The size of the title. */
+  titleType?: 'titleM' | 'labelL';
+  titleColor?: 'textInk' | 'textHeading';
 };
 
 /** A titled set of chips. Pass one string as selected when only one can be picked. */
-export function ChipGroup({ title, options, selected, onPress }: ChipGroupProps) {
+export function ChipGroup({
+  title,
+  options,
+  selected,
+  onPress,
+  titleType = 'titleM',
+  titleColor = 'textInk',
+}: ChipGroupProps) {
   const isSelected = (option: string) =>
     typeof selected === 'string' ? selected === option : selected.includes(option);
 
   return (
     <>
       {title ? (
-        <ThemedText type="titleM" themeColor="textInk" accessibilityRole="header">
+        <ThemedText type={titleType} themeColor={titleColor} accessibilityRole="header">
           {title}
         </ThemedText>
       ) : null}
