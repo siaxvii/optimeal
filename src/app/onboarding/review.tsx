@@ -53,11 +53,9 @@ export default function ReviewScreen() {
     { screen: 'nutrition', label: 'Nutrition', value: describeNutrition(answers) },
   ] as const;
 
-  // TODO: Go to the generating screen once it exists.
   const handleGenerate = () => {
     finishAnswers();
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/home');
+    router.push('/onboarding/generating');
   };
 
   return (
