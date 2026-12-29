@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
 import { ChipGroup } from '@/components/chip-group';
+import { formatDates } from '@/components/date-field';
 import { Screen } from '@/components/screen';
 import { SignOutButton } from '@/components/sign-out-button';
 import { ThemedText } from '@/components/themed-text';
@@ -11,13 +12,15 @@ import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { Slider } from '@/components/ui/slider';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
-import { getNutritionView } from '@/hooks/use-week';
+import { getNutritionView, useWeek } from '@/hooks/use-week';
+import { joinNames } from '@/lib/allergens';
 import { finishAnswers, getAnswers } from '@/lib/onboarding-answers';
+import { planner } from '@/lib/planner';
+import { getMealKeys, plural } from '@/lib/week';
 
 const noRestrictions = 'No restrictions';
 const diets = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free'];
 const cuisines = ['Mediterranean', 'Mexican', 'Thai', 'Indian', 'Japanese', 'Italian'];
-const moreCuisines = ['American', 'Chinese', 'French', 'Greek', 'Korean', 'Middle Eastern', 'Vietnamese'];
 const more = '+ More';
 
 const sliders = [
@@ -27,6 +30,9 @@ const sliders = [
   { key: 'fat', label: 'Fat', unit: 'g', min: 20, max: 125, step: 5, color: 'macroFat' },
 ] as const;
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const joinWeekdays = (days: string[]) => days.map((day) => day.slice(0, 3)).join(' and ');
+
 /** The usual options, plus picked ones that are not in the list. */
 const withPicked = (options: string[], picked: string[]) => [
   ...options,
@@ -35,7 +41,8 @@ const withPicked = (options: string[], picked: string[]) => [
 
 export default function PlanPreferencesScreen() {
   const { answers, update } = useOnboarding();
-  const [showsMore, setShowsMore] = useState(false);
+  const { planned, locked } = useWeek();
+  const { prep, holiday } = planner.useValue();
   const { showNumbers, goals } = getNutritionView(answers);
 
   // Changes count right away, so they go to the account even when leaving with the back button.
@@ -61,7 +68,7 @@ export default function PlanPreferencesScreen() {
   };
 
   const handleCuisine = (cuisine: string) => {
-    if (cuisine === more) setShowsMore(true);
+    if (cuisine === more) router.push('/plan/cuisines?all=1');
     else update({ cuisines: toggle(answers.cuisines, cuisine) });
   };
 
@@ -75,7 +82,7 @@ export default function PlanPreferencesScreen() {
       contentStyle={styles.content}
       footer={
         <PrimaryButton
-          label="Plan my 21 meals"
+          label={`Plan my ${plural(getMealKeys(answers.mealTypes).length, 'meal')}`}
           onPress={() => {
             void finishAnswers();
             router.push('/onboarding/generating');
@@ -107,11 +114,7 @@ export default function PlanPreferencesScreen() {
         <ChipGroup
           title="Cuisines"
           titleColor="textHeading"
-          options={
-            showsMore
-              ? withPicked([...cuisines, ...moreCuisines], answers.cuisines)
-              : [...withPicked(cuisines, answers.cuisines), more]
-          }
+          options={[...withPicked(cuisines, answers.cuisines), more]}
           selected={answers.cuisines}
           onPress={handleCuisine}
         />
@@ -138,6 +141,56 @@ export default function PlanPreferencesScreen() {
             onPress={() => setGoals({})}
           />
         )}
+      </View>
+
+      <View style={styles.group}>
+        <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
+          More ways to plan
+        </ThemedText>
+        <ListRow
+          title="Meals to plan"
+          detail={capitalize(joinNames(answers.mealTypes))}
+          action="Edit"
+          onPress={() => router.push('/plan/meals')}
+        />
+        <ListRow
+          title="Never use these"
+          detail="Block an ingredient by name"
+          action="Edit"
+          onPress={() => router.push('/plan/never-use')}
+        />
+        {(answers.fodmap || answers.neverInclude.includes('FODMAPs')) && (
+          <ListRow
+            title="Low FODMAP"
+            detail="Set the phase you’re in"
+            action="Edit"
+            onPress={() => router.push('/plan/low-fodmap')}
+          />
+        )}
+        {planned && (
+          <ListRow
+            title="Keep what you love"
+            detail={
+              locked.length > 0
+                ? `${plural(locked.length, 'meal')} locked`
+                : 'Lock meals before you plan again'
+            }
+            action="Open"
+            onPress={() => router.push('/plan/lock')}
+          />
+        )}
+        <ListRow
+          title="Meal prep"
+          detail={prep ? `On ${joinWeekdays(prep.days)}` : 'Cook once or twice a week'}
+          action={prep ? 'Edit' : 'Set up'}
+          onPress={() => router.push('/plan/prep')}
+        />
+        <ListRow
+          title="Holiday mode"
+          detail={holiday ? formatDates(holiday.start, holiday.end) : 'Hosting, away or an easy week'}
+          action={holiday ? 'Edit' : 'Set up'}
+          onPress={() => router.push('/plan/holiday')}
+        />
       </View>
 
       {/* TODO: Move to the profile screen (U1 in Figma) once it exists. */}

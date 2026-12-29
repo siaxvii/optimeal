@@ -7,28 +7,17 @@ import { OptionRow } from '@/components/ui/option-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
-import { ingredients } from '@/constants/ingredients';
 import { toggle, useOnboarding, useOnboardingNext } from '@/hooks/use-onboarding';
+import { searchIngredients } from '@/lib/search-ingredients';
 
 const oftenSkipped = ['Cilantro', 'Olives', 'Onion', 'Blue cheese', 'Spicy food', 'Pork'];
-const maxResults = 4;
-
-/** Matches from the start of any word. Falls back to what was typed, so anything can be added. */
-function search(query: string) {
-  const text = query.trim().toLowerCase();
-  if (!text) return [];
-  const matches = ingredients.filter((name) => ` ${name.toLowerCase()}`.includes(` ${text}`));
-  if (matches.length === 0) return [text[0].toUpperCase() + text.slice(1)];
-  return matches.slice(0, maxResults);
-}
-
 export default function AvoidScreen() {
   const { answers, update } = useOnboarding();
   const goNext = useOnboardingNext('/onboarding/cooking');
   const [query, setQuery] = useState('');
 
   const { avoid } = answers;
-  const results = search(query);
+  const results = searchIngredients(query);
   // Picks made in the search stay visible here after it is cleared.
   const others = avoid.filter((item) => !oftenSkipped.includes(item) && !results.includes(item));
 

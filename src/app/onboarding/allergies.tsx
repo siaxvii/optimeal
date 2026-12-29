@@ -8,21 +8,8 @@ import { Banner } from '@/components/ui/banner';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
+import { allergens, intolerances, listedAllergens } from '@/constants/allergens';
 import { toggle, useOnboarding, useOnboardingNext } from '@/hooks/use-onboarding';
-
-const allergens = [
-  'Milk',
-  'Eggs',
-  'Fish',
-  'Shellfish',
-  'Tree nuts',
-  'Peanuts',
-  'Wheat',
-  'Soy',
-  'Sesame',
-];
-const intolerances = ['Lactose', 'Gluten', 'FODMAPs'];
-const listed = [...allergens, ...intolerances];
 
 export default function AllergiesScreen() {
   const { answers, update } = useOnboarding();
@@ -31,7 +18,7 @@ export default function AllergiesScreen() {
   const [draft, setDraft] = useState('');
 
   const { neverInclude } = answers;
-  const added = neverInclude.filter((item) => !listed.includes(item));
+  const added = neverInclude.filter((item) => !listedAllergens.includes(item));
 
   const handleToggle = (item: string) => update({ neverInclude: toggle(neverInclude, item) });
 
@@ -40,7 +27,7 @@ export default function AllergiesScreen() {
     setDraft('');
     if (!name) return;
     // Typing "peanuts" picks the Peanuts chip instead of adding a second one.
-    const known = [...listed, ...added].find((item) => item.toLowerCase() === name.toLowerCase());
+    const known = [...listedAllergens, ...added].find((item) => item.toLowerCase() === name.toLowerCase());
     const item = known ?? name[0].toUpperCase() + name.slice(1);
     if (!neverInclude.includes(item)) update({ neverInclude: [...neverInclude, item] });
   };
