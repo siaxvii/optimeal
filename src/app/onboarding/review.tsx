@@ -5,8 +5,9 @@ import { OnboardingScreen } from '@/components/onboarding-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { useOnboarding, type OnboardingAnswers } from '@/hooks/use-onboarding';
+import { useOnboarding } from '@/hooks/use-onboarding';
 import { useTheme } from '@/hooks/use-theme';
+import { finishAnswers, type OnboardingAnswers } from '@/lib/onboarding-answers';
 
 function describeHousehold({ household, familyServings, kids }: OnboardingAnswers) {
   const people = {
@@ -54,6 +55,7 @@ export default function ReviewScreen() {
 
   // TODO: Go to the generating screen once it exists.
   const handleGenerate = () => {
+    finishAnswers();
     if (router.canDismiss()) router.dismissAll();
     router.replace('/home');
   };
