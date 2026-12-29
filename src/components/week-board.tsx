@@ -7,6 +7,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const mealsPerDay = 3;
+/** Each meal starts a little after the one above it, in milliseconds. */
+const mealDelay = 25;
 
 const mealSheet = require('@/assets/images/welcome/meal-sheet.png');
 
@@ -61,7 +63,8 @@ export function WeekBoard({ filled, duration }: WeekBoardProps) {
                         transform: [{ scale: isFilled ? 1 : 16 / 44 }],
                         transitionProperty: ['opacity', 'transform'],
                         transitionDuration: duration,
-                        transitionTimingFunction: 'ease-in-out',
+                        transitionDelay: duration && mealIndex * mealDelay,
+                        transitionTimingFunction: 'ease-out',
                       },
                     ]}>
                     <Image

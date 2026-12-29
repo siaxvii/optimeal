@@ -8,38 +8,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { TextButton } from '@/components/ui/text-button';
 import { WeekBoard } from '@/components/week-board';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useWeek } from '@/hooks/use-week';
 import { useTopInset } from '@/hooks/use-top-inset';
-import { goBack, openWeek } from '@/lib/navigation';
+import { openWeek } from '@/lib/navigation';
 import { getPlanOptions, planWeek } from '@/lib/planner';
 import { countMatches } from '@/lib/week';
 
-const boardMeals = 21;
-/** How much of the week is filled at each stage. In Figma this is 3, 10, 17 and 21 meals. */
-const stages = [
-  { share: 3 / 21, status: 'Starting with Monday' },
-  { share: 10 / 21, status: 'Filling in Thursday' },
-  { share: 17 / 21, status: 'Almost at the weekend' },
-  { share: 1, status: 'Your shopping list is ready too' },
-];
-const lastStage = stages.length - 1;
+const mealsPerDay = 3;
+/** One stage for each day of the week, after the empty board. */
+const lastStage = 7;
 
-/** From the Figma prototype: each stage waits a moment, then animates to the next. */
-const stageDelay = 150;
-const stageDuration = 700;
+// The meals are picked in an instant, so the days fill in one quick sweep.
+const firstDayDelay = 120;
+const dayDelay = 70;
+const duration = 240;
 
-// The meals are picked in an instant. The stages run on a timer.
 function useStage() {
   const [stage, setStage] = useState(0);
 
   useEffect(() => {
     if (stage === lastStage) return;
-    const wait = stage === 0 ? stageDelay : stageDuration + stageDelay;
-    const timer = setTimeout(() => setStage(stage + 1), wait);
+    const timer = setTimeout(() => setStage(stage + 1), stage === 0 ? firstDayDelay : dayDelay);
     return () => clearTimeout(timer);
   }, [stage]);
 
@@ -62,9 +54,10 @@ export default function GeneratingScreen() {
     return { ...countMatches(answers, options), kept: Object.keys(options.keep ?? {}).length };
   });
   const isShort = found < total;
-  const counts = stages.map(({ share }) => Math.min(Math.round(share * total), found) - Math.round(share * kept));
+  const share = stage / lastStage;
+  const count = Math.min(Math.round(share * total), found) - Math.round(share * kept);
   const isReady = stage === lastStage && !isShort;
-  const duration = (answers.comfort.reduceMotion ?? phoneReducesMotion) ? 0 : stageDuration;
+  const fade = (answers.comfort.reduceMotion ?? phoneReducesMotion) ? 0 : duration;
 
   useEffect(() => {
     if (isReady) AccessibilityInfo.announceForAccessibility('Your week is ready');
@@ -94,33 +87,35 @@ export default function GeneratingScreen() {
             accessibilityRole="header"
             texts={['Putting your week together', 'Your week is ready']}
             current={isReady ? 1 : 0}
-            duration={duration}
+            duration={fade}
           />
         </View>
-        <WeekBoard filled={Math.round(stages[stage].share * boardMeals)} duration={duration} />
+        <WeekBoard filled={stage * mealsPerDay} duration={fade} />
         <View style={styles.progress}>
-          <Crossfade
-            type="displayXXL"
-            themeColor="textHeading"
-            texts={counts.map((count) => `${count} of ${total - kept}`)}
-            current={stage}
-            duration={duration}
-          />
+          <ThemedText type="displayXXL" themeColor="textHeading" style={[styles.text, styles.count]}>
+            {`${count} of ${total - kept}`}
+          </ThemedText>
           <Crossfade
             type="bodyL"
             themeColor="textMuted"
-            texts={stages.map(({ status }) => status)}
-            current={stage}
-            duration={duration}
+            texts={['Picking meals you’ll like', 'Your shopping list is ready too']}
+            current={isReady ? 1 : 0}
+            duration={fade}
           />
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 36) }]}>
-        {isReady ? (
+        <Animated.View
+          aria-hidden={!isReady}
+          importantForAccessibility={isReady ? 'auto' : 'no-hide-descendants'}
+          pointerEvents={isReady ? 'auto' : 'none'}
+          style={{
+            opacity: isReady ? 1 : 0,
+            transitionProperty: 'opacity',
+            transitionDuration: fade,
+          }}>
           <PrimaryButton label="See my week" onPress={handleSeeWeek} />
-        ) : (
-          <TextButton label="Cancel" onPress={() => goBack('/onboarding/review')} />
-        )}
+        </Animated.View>
       </View>
     </ThemedView>
   );
@@ -186,6 +181,10 @@ const styles = StyleSheet.create({
   },
   text: {
     textAlign: 'center',
+  },
+  count: {
+    // Every digit is as wide as the next, so the number does not jump around.
+    fontVariant: ['tabular-nums'],
   },
   hiddenText: {
     position: 'absolute',
