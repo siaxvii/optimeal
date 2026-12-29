@@ -59,10 +59,9 @@ export default function GeneratingScreen() {
     else router.replace('/onboarding/review');
   };
 
-  // TODO: Open the week plan once it exists.
   const handleSeeWeek = () => {
     if (router.canDismiss()) router.dismissAll();
-    router.replace('/home');
+    router.replace('/week');
   };
 
   return (

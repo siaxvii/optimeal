@@ -29,9 +29,8 @@ export default function SignInScreen() {
       setErrors(failed);
       return;
     }
-    // TODO: Open the week plan once it exists.
     if (router.canDismiss()) router.dismissAll();
-    router.replace('/home');
+    router.replace('/week');
   };
 
   return (
