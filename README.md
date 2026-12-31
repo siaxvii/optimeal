@@ -47,6 +47,21 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 - When few recipes fit, a choice of which filter to loosen. Allergies are never loosened.
 - The planned week stays readable offline
 
+### Share the plan
+
+<p>
+  <img src="docs/screenshots/household.jpg" width="24%" alt="Household members, their needs and the meals they share" />
+  <img src="docs/screenshots/everyone.jpg" width="24%" alt="Ingredient swaps that make one dinner fit two people" />
+  <img src="docs/screenshots/our-week.jpg" width="24%" alt="Recent changes made by someone else on the plan" />
+</p>
+
+- Diets, allergies and blocked ingredients for each person, all checked for every shared meal
+- A choice of which meals to share and which everyone picks for themselves
+- Invites by link or code, with permission to edit or only view. People without an account can be added too.
+- One week, shopping list and basket that stay in sync between phones
+- **Our week:** see what others swapped, locked or checked off, undo a change, or vote on dinner
+- **One dinner for everyone:** ingredient swaps that make a recipe fit each person. If a swap can't be checked, OptiMeal suggests another meal.
+
 ### Find and cook recipes
 
 <p>
@@ -142,7 +157,12 @@ You need [Node.js](https://nodejs.org) (LTS), a free [Supabase](https://supabase
 
    Use only the publishable key here, never a secret key. Git ignores this file.
 
-3. In the Supabase dashboard, open the SQL Editor and run [the migration](supabase/migrations/20261228000000_onboarding_answers.sql) once. It creates the table for saved answers. Without it, the app still works and answers stay on the device.
+3. In the Supabase dashboard, open the SQL Editor and run these files once each, in this order:
+
+   1. [Saved answers](supabase/migrations/20261228000000_onboarding_answers.sql)
+   2. [Shared households](supabase/migrations/20261230000000_households.sql)
+
+   Without the first, answers stay on the device. Without the second, invites don't work.
 
 4. Add the recipe library:
 
@@ -196,5 +216,6 @@ OptiMeal is in active development and isn't in the app stores yet.
 - **Sign-in:** email works. Apple and Google aren't connected yet.
 - **Comfort settings:** larger text, higher contrast and reading steps aloud are remembered, but don't change the app yet.
 - **Link import:** works best in the phone app. In a browser, most recipe sites block it, so paste the text instead.
-- **Sync:** onboarding answers sync to your account. The week plan, cookbook, notes, shopping basket and fridge stay on one device.
+- **Sync:** onboarding answers sync to your account. In a shared household, the week plan and shopping list sync too. The cookbook, notes and fridge stay on one device.
+- **Invites:** the link opens the app only where OptiMeal is installed. The code works anywhere you can sign in.
 - **Food safety:** allergy checks read recipe labels and ingredient names, so they can't guarantee a product is safe. Always check the package.
