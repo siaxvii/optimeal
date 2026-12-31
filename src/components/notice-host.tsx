@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,13 +8,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { notice } from '@/lib/notice';
 
 const visibleTime = 4000;
-/** Clears the tab bar and the button above it. */
-const aboveButtons = 168;
+/** The tab bar without the space for the home indicator. */
+const tabBarHeight = 72;
+const margin = 12;
 
 /** Shows the messages from showNotice. Use once, at the root. */
 export function NoticeHost() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const hasTabBar = useSegments()[0] === '(tabs)';
   const { text, id } = notice.useValue();
   const [hiddenId, setHiddenId] = useState(0);
 
@@ -24,8 +27,11 @@ export function NoticeHost() {
 
   if (id === hiddenId) return null;
 
+  const bottom = Math.max(insets.bottom, 12) + (hasTabBar ? tabBarHeight + margin : 0);
+
+  // Taps go through, because it can be in front of a button.
   return (
-    <View pointerEvents="none" style={[styles.host, { bottom: insets.bottom + aboveButtons }]}>
+    <View pointerEvents="none" style={[styles.host, { bottom }]}>
       <View style={[styles.notice, { backgroundColor: theme.brandPine }]}>
         <ThemedText type="labelM" themeColor="textOnDark">
           {text}
