@@ -12,7 +12,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { NoticeHost } from '@/components/notice-host';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useAnswersSync } from '@/hooks/use-onboarding';
+import { useAccountSync } from '@/hooks/use-onboarding';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,7 +24,7 @@ const themes = {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  useAnswersSync();
+  useAccountSync();
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_700Bold,

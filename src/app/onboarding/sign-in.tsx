@@ -1,13 +1,15 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { EmailPasswordFields } from '@/components/email-password-fields';
 import { OnboardingScreen } from '@/components/onboarding-screen';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
+import { getReturnPath } from '@/lib/navigation';
 import { checkEmail, signIn, type FieldErrors } from '@/lib/auth';
 
 export default function SignInScreen() {
+  const { next, code } = useLocalSearchParams<{ next?: string; code?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -29,6 +31,10 @@ export default function SignInScreen() {
       setErrors(failed);
       return;
     }
+    if (next) {
+      router.replace(getReturnPath(next, code));
+      return;
+    }
     if (router.canDismiss()) router.dismissAll();
     router.replace('/week');
   };
@@ -48,7 +54,9 @@ export default function SignInScreen() {
           <TextButton
             label="Create an account"
             disabled={isSending}
-            onPress={() => router.replace('/onboarding/sign-up')}
+            onPress={() =>
+              router.replace({ pathname: '/onboarding/sign-up', params: { next, code } })
+            }
           />
         </>
       }>

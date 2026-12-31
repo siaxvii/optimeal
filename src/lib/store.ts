@@ -47,5 +47,5 @@ export function createStore<T extends object>(initial: T, key?: string) {
   // The name has to be more than "use", or the React Compiler does not treat it as a hook.
   const useValue = () => useSyncExternalStore(subscribe, get, getInitial);
 
-  return { get, set, useValue };
+  return { get, set, subscribe, useValue };
 }

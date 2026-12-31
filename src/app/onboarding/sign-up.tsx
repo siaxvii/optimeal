@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { EmailPasswordFields } from '@/components/email-password-fields';
@@ -7,16 +7,22 @@ import { Banner } from '@/components/ui/banner';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { checkEmail, minPasswordLength, signUp, type FieldErrors } from '@/lib/auth';
+import { getReturnPath } from '@/lib/navigation';
 
 export default function SignUpScreen() {
+  const { next, code } = useLocalSearchParams<{ next?: string; code?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSending, setIsSending] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
-  const goToHousehold = () => router.push('/onboarding/household');
-  const goToSignIn = () => router.replace('/onboarding/sign-in');
+  const goNext = () => {
+    if (next) router.replace(getReturnPath(next, code));
+    else router.push('/onboarding/household');
+  };
+  const goToSignIn = () =>
+    router.replace({ pathname: '/onboarding/sign-in', params: { next, code } });
 
   const handleCreate = async () => {
     if (isSending) return;
@@ -35,7 +41,7 @@ export default function SignUpScreen() {
     setIsSending(false);
     if (result.errors) setErrors(result.errors);
     else if (result.needsConfirmation) setNeedsConfirmation(true);
-    else goToHousehold();
+    else goNext();
   };
 
   if (needsConfirmation) {
@@ -44,7 +50,7 @@ export default function SignUpScreen() {
         showBack
         title="Check your email"
         description={`We sent a link to ${email.trim()}. Tap it to confirm your account.`}
-        footer={<PrimaryButton label="Continue" onPress={goToHousehold} />}>
+        footer={<PrimaryButton label="Continue" onPress={goNext} />}>
         <Banner
           title="No need to wait"
           body="You can set up your plan now. Just tap the link before you sign in."

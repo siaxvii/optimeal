@@ -112,6 +112,8 @@ export function subscribe(listener: () => void) {
 }
 
 export const getAnswers = () => state.answers;
+/** The account these answers belong to, or null for a guest. */
+export const getAnswersOwner = () => state.ownerId;
 export const getInitialAnswers = () => initialAnswers;
 
 export function updateAnswers(changes: Partial<OnboardingAnswers>) {

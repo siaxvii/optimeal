@@ -17,3 +17,9 @@ export function openWeek() {
   if (router.canDismiss()) router.dismissAll();
   router.replace('/week');
 }
+
+/** Where to go after signing in from an invite. Anything else in the link is ignored. */
+export const getReturnPath = (next: string, code?: string): Href =>
+  next === 'join'
+    ? { pathname: '/household/join', params: { code } }
+    : '/household/invite';
