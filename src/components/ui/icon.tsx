@@ -22,6 +22,7 @@ const icons = {
   settings: require('@/assets/icons/settings.svg'),
   sliders: require('@/assets/icons/sliders.svg'),
   swap: require('@/assets/icons/swap.svg'),
+  users: require('@/assets/icons/users.svg'),
 } as const;
 
 export type IconName = keyof typeof icons;

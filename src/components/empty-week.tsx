@@ -6,6 +6,7 @@ import { column, Screen } from '@/components/screen';
 import { Icon } from '@/components/ui/icon';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useWeek } from '@/hooks/use-week';
 import { copyLastWeek, findLastWeek, planner, saveMeals } from '@/lib/planner';
@@ -15,6 +16,7 @@ import { getMealKeys, plural } from '@/lib/week';
 export function EmptyWeek() {
   const { answers } = useOnboarding();
   const { key } = useWeek();
+  const { shared } = useHousehold();
   const { weeks } = planner.useValue();
   const count = getMealKeys(answers.mealTypes).length;
 
@@ -23,6 +25,14 @@ export function EmptyWeek() {
       bottomInset={false}
       header={
         <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shared ? 'Our week' : 'Household'}
+            hitSlop={10}
+            onPress={() => router.push(shared ? '/our-week' : '/household')}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Icon name="users" size={22} color="textHeading" />
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Settings"
@@ -55,7 +65,9 @@ export function EmptyWeek() {
 const styles = StyleSheet.create({
   header: {
     ...column,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 22,
     paddingHorizontal: 24,
   },
   pressed: {

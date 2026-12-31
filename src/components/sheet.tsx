@@ -71,6 +71,8 @@ export function Sheet({
             <View style={[styles.grabber, { backgroundColor: theme.lineStrong }]} />
           )}
           <ScrollView
+            // Starts at the top again when a sheet changes to something else.
+            key={title}
             style={styles.scroll}
             contentContainerStyle={[
               styles.content,

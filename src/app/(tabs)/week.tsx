@@ -20,12 +20,14 @@ import { LockBadge } from '@/components/ui/lock-badge';
 import { MacroStat } from '@/components/ui/macro-stat';
 import { TextButton } from '@/components/ui/text-button';
 import { WeekMealRow } from '@/components/ui/week-meal-row';
+import { useHousehold } from '@/hooks/use-household';
 import { useIsOffline } from '@/hooks/use-is-offline';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useTheme } from '@/hooks/use-theme';
 import { getNutritionView, useWeek } from '@/hooks/use-week';
 import { getHolidayRule } from '@/lib/holiday';
-import { planner } from '@/lib/planner';
+import { getMealNeeds } from '@/lib/household';
+import { blocksViewer, planner } from '@/lib/planner';
 import { getTimeText } from '@/lib/recipe';
 import { getSafeRecipes } from '@/lib/recipe-filters';
 import { getMealKey, getPlanned, mealSlots, mealTypes, type DayPlan } from '@/lib/week';
@@ -39,6 +41,7 @@ export default function WeekScreen() {
   const { answers } = useOnboarding();
   const { plan, planned, locked, holiday, today, days, todayIndex, range } = useWeek();
   const { prep } = planner.useValue();
+  const { people, ownMeals, shared } = useHousehold();
   const isOffline = useIsOffline();
   // Follows today until another day is picked.
   const [pickedIndex, setPickedIndex] = useState<number>();
@@ -62,12 +65,17 @@ export default function WeekScreen() {
 
   const meals = getPlanned(day).map(({ recipe }) => recipe);
   const rule = getHolidayRule(holiday, days[selected].key);
-  const hasRecipes = getSafeRecipes(answers).length > 0;
   const needsCheckIn = answers.fodmap?.ends !== undefined && answers.fodmap.ends <= today;
   // Easy days only have dinner. Desserts are not for every day, so an empty one is not shown.
   const openTypes = mealTypes.filter((type) =>
     rule?.kind === 'easy' ? type === 'Dinner' : answers.mealTypes.includes(type) && type !== 'Dessert'
   );
+  const hasRecipes = openTypes.some(
+    (type) => getSafeRecipes(getMealNeeds(answers, { people, ownMeals }, type)).length > 0
+  );
+  const handleSwap = (key: string) => {
+    if (!blocksViewer(key)) setSwapping(key);
+  };
   const counted = meals.filter((recipe) => recipe.nutrition).length;
   // Zeros would look like the meals have no calories, when the numbers are just missing.
   const showTotals = showNumbers && (counted > 0 || meals.length === 0);
@@ -93,6 +101,14 @@ export default function WeekScreen() {
                 </ThemedText>
               </View>
               <View style={styles.actions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={shared ? 'Our week' : 'Household'}
+                  hitSlop={10}
+                  onPress={() => router.push(shared ? '/our-week' : '/household')}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  <Icon name="users" size={22} color="textOnDark" />
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Plan preferences"
@@ -228,7 +244,7 @@ export default function WeekScreen() {
                         title={type}
                         detail="Nothing planned"
                         action="Add"
-                        onPress={() => setSwapping(key)}
+                        onPress={() => handleSwap(key)}
                       />
                     );
                   }
@@ -246,7 +262,7 @@ export default function WeekScreen() {
                       photo={recipe.photo}
                       onPress={() => router.push(`/recipe/${recipe.id}?from=week`)}
                       onLongPress={() => setActing(key)}
-                      onSwap={() => setSwapping(key)}
+                      onSwap={() => handleSwap(key)}
                     />
                   );
                 })}
@@ -277,7 +293,7 @@ export default function WeekScreen() {
           mealKey={acting}
           onSwap={() => {
             setActing(undefined);
-            setSwapping(acting);
+            handleSwap(acting);
           }}
           onClose={() => setActing(undefined)}
         />

@@ -10,10 +10,12 @@ import { ThemedText } from '@/components/themed-text';
 import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { Slider } from '@/components/ui/slider';
+import { useHousehold } from '@/hooks/use-household';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
 import { getNutritionView, useWeek } from '@/hooks/use-week';
 import { dietNames, toggleDiet } from '@/lib/diets';
 import { joinNames } from '@/lib/allergens';
+import { joinPeople } from '@/lib/everyone';
 import { finishAnswers, getAnswers } from '@/lib/onboarding-answers';
 import { planner } from '@/lib/planner';
 import { getMealKeys, plural } from '@/lib/week';
@@ -42,6 +44,7 @@ export default function PlanPreferencesScreen() {
   const { answers, update } = useOnboarding();
   const { planned, locked } = useWeek();
   const { prep, holiday } = planner.useValue();
+  const { people } = useHousehold();
   const { showNumbers, goals } = getNutritionView(answers);
 
   // Changes count right away, so they go to the account even when leaving with the back button.
@@ -146,6 +149,16 @@ export default function PlanPreferencesScreen() {
         <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
           More ways to plan
         </ThemedText>
+        <ListRow
+          title="Household"
+          detail={
+            people.length > 0
+              ? `You and ${joinPeople(people.map(({ name }) => name))}`
+              : 'Plan around everyone’s allergies'
+          }
+          action={people.length > 0 ? 'Edit' : 'Set up'}
+          onPress={() => router.push('/household')}
+        />
         <ListRow
           title="Meals to plan"
           detail={capitalize(joinNames(answers.mealTypes))}
