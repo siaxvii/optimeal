@@ -1,4 +1,5 @@
 import { useOnboarding } from '@/hooks/use-onboarding';
+import { useHousehold } from '@/hooks/use-household';
 import { useFindRecipe } from '@/hooks/use-recipe';
 import { useWeek } from '@/hooks/use-week';
 import { kitchen } from '@/lib/kitchen';
@@ -9,6 +10,7 @@ import { getDailyPeople, getPeople, getPlanned } from '@/lib/week';
 export function useShoppingList(servings?: number) {
   const { answers } = useOnboarding();
   const { plan, key, days, holiday } = useWeek();
+  const { people: others, ownMeals } = useHousehold();
   const shopping = useShopping(key);
   const { have } = kitchen.useValue();
   const findRecipe = useFindRecipe();
@@ -18,11 +20,12 @@ export function useShoppingList(servings?: number) {
     const recipe = findRecipe(id);
     return recipe ? [{ recipe, ingredientIds }] : [];
   });
-  const people = servings ?? shopping.servings ?? getPeople(answers);
+  const people = servings ?? shopping.servings ?? getPeople(answers, others.length);
   const dates = days.map((day) => day.key);
   const list = buildShoppingList({
     week: plan,
     dailyPeople: getDailyPeople(people, holiday, dates),
+    ownMeals: people > 1 ? ownMeals : [],
     extras,
     people,
     typed: shopping.typed,

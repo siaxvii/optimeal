@@ -6,6 +6,7 @@ import { TitledScreen } from '@/components/titled-screen';
 import { Banner } from '@/components/ui/banner';
 import { IngredientRow } from '@/components/ui/ingredient-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useShoppingList } from '@/hooks/use-shopping-list';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,6 +20,7 @@ const shownCount = 4;
 export default function ServingsScreen() {
   const theme = useTheme();
   const { answers } = useOnboarding();
+  const { people: others } = useHousehold();
   const current = useShoppingList();
   const [people, setPeople] = useState(current.people);
   const { items, key, basket } = useShoppingList(people);
@@ -33,7 +35,8 @@ export default function ServingsScreen() {
 
   const handleSave = () => {
     // The usual number is not saved, so the list follows the household setting.
-    updateShopping(key, () => ({ servings: people === getPeople(answers) ? undefined : people }));
+    const usual = getPeople(answers, others.length);
+    updateShopping(key, () => ({ servings: people === usual ? undefined : people }));
     goBack('/shopping');
   };
 

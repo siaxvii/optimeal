@@ -9,9 +9,11 @@ import { IngredientRow } from '@/components/ui/ingredient-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { findStore, instacart } from '@/constants/stores';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useShoppingList } from '@/hooks/use-shopping-list';
 import { joinNames } from '@/lib/allergens';
+import { getMealNeeds } from '@/lib/household';
 import { showNotice } from '@/lib/notice';
 import { openLink } from '@/lib/open-link';
 import { copyList } from '@/lib/share-list';
@@ -25,6 +27,7 @@ export default function SendListScreen() {
   const { store: storeId } = useLocalSearchParams<{ store?: string }>();
   const store = findStore(storeId) ?? instacart;
   const { answers } = useOnboarding();
+  const { people } = useHousehold();
   const { key, basket, trip } = useShoppingList();
   const [showsAll, setShowsAll] = useState(false);
   const [isOpened, setIsOpened] = useState(false);
@@ -32,7 +35,7 @@ export default function SendListScreen() {
   const items = trip.sections.flatMap((section) => section.items);
   if (items.length === 0) return <Redirect href="/shopping" />;
 
-  const avoided = answers.neverInclude;
+  const avoided = getMealNeeds(answers, { people, ownMeals: [] }, 'Dinner').neverInclude;
   const swapNote =
     avoided.length > 0
       ? `If the store swaps an item, check it for ${joinNames(avoided)} before you pay.`

@@ -10,21 +10,26 @@ import { IngredientRow } from '@/components/ui/ingredient-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { useCookingRecipe } from '@/hooks/use-cooking-recipe';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useRecipe } from '@/hooks/use-recipe';
 import { cooking, getSafeSwaps, toggleTicked } from '@/lib/cooking';
+import { getMealNeeds } from '@/lib/household';
 
 export default function GetReadyScreen() {
   const recipe = useCookingRecipe();
   const original = useRecipe(recipe?.id ?? '');
   const { ticked } = cooking.useValue();
   const { answers } = useOnboarding();
+  const { people } = useHousehold();
   const [isSwapping, setIsSwapping] = useState(false);
 
   if (!recipe || !original) return <NotFound what="recipe" />;
 
   const { id, seasonings, ingredients, tools } = recipe;
-  const options = getSafeSwaps(original, answers);
+  // Nobody knows here who is eating, so a swap has to be fine for everyone.
+  const needs = getMealNeeds(answers, { people, ownMeals: [] }, 'Dinner');
+  const options = getSafeSwaps(original, needs);
 
   const renderRow = (item: (typeof ingredients)[number]) => (
     <IngredientRow
@@ -86,7 +91,12 @@ export default function GetReadyScreen() {
         )}
       </Screen>
       {options && isSwapping && (
-        <SwapSheet recipeId={id} {...options} onClose={() => setIsSwapping(false)} />
+        <SwapSheet
+          recipeId={id}
+          {...options}
+          avoided={needs.neverInclude}
+          onClose={() => setIsSwapping(false)}
+        />
       )}
     </>
   );

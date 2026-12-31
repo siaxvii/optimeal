@@ -6,6 +6,7 @@ import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { MealRow } from '@/components/ui/meal-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useFindRecipe } from '@/hooks/use-recipe';
 import { getNutritionView, useWeek } from '@/hooks/use-week';
@@ -31,6 +32,7 @@ type MealSwapSheetProps = {
 export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
   const { answers } = useOnboarding();
   const { key: week, days, plan, holiday } = useWeek();
+  const { people, ownMeals } = useHousehold();
   const { own } = cookbook.useValue();
   const { have } = kitchen.useValue();
   const findRecipe = useFindRecipe();
@@ -40,7 +42,9 @@ export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
   const current = plan[day][type];
   const label = `${days[day].weekday} ${type.toLowerCase()}`;
   const { showNumbers } = getNutritionView(answers);
-  const needs = getDayNeeds(answers, holiday, days[day].key);
+  const needs = getDayNeeds(answers, { people, ownMeals }, holiday, days[day].key, type);
+  const isForAll = people.length > 0 && !ownMeals.includes(type);
+  const fit = isForAll ? 'everyone’s diet and allergies' : 'your diet and allergies';
 
   const planned = plan.flatMap((meals) => Object.values(meals));
   const getProtein = (recipe: Recipe) => recipe.nutrition?.protein ?? 0;
@@ -51,7 +55,7 @@ export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
 
   // Nobody checked the diet of someone's own recipes, so those are only offered without one.
   const ownRecipes =
-    answers.diets.length === 0
+    needs.diets.length === 0
       ? own.filter((draft) => !draft.isDraft).flatMap(({ id }) => findRecipe(id) ?? [])
       : [];
   const fitting = [...getSafeRecipes(needs).filter((recipe) => fitsMeal(recipe, type)), ...ownRecipes].filter(
@@ -107,10 +111,10 @@ export function MealSwapSheet({ mealKey, onClose }: MealSwapSheetProps) {
       footer={<PrimaryButton label="Browse all recipes" onPress={handleBrowse} />}>
       <ThemedText type="bodyM" themeColor="textMuted">
         {options.length > 0
-          ? 'All of these fit your diet and allergies.'
+          ? `All of these fit ${fit}.`
           : wish
-            ? 'Nothing that fits your diet and allergies matches this.'
-            : 'We have nothing else that fits your diet and allergies yet.'}
+            ? `Nothing that fits ${fit} matches this.`
+            : `We have nothing else that fits ${fit} yet.`}
       </ThemedText>
       {options.map((recipe) => (
         <MealRow

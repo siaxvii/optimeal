@@ -7,6 +7,7 @@ import { ToggleRow } from '@/components/ui/toggle-row';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
 import { useWeek } from '@/hooks/use-week';
 import { joinNames } from '@/lib/allergens';
+import { household } from '@/lib/household';
 import { goBack } from '@/lib/navigation';
 import { finishAnswers } from '@/lib/onboarding-answers';
 import { saveMeals } from '@/lib/planner';
@@ -48,7 +49,11 @@ export default function MealTypesScreen() {
       const keep = Object.fromEntries(
         Object.entries(planned.meals).filter(([mealKey]) => keys.includes(mealKey))
       );
-      const filled = planMeals({ ...answers, mealTypes: mealTypesInOrder }, { keep, repeats: true });
+      const filled = planMeals({ ...answers, mealTypes: mealTypesInOrder }, {
+        keep,
+        repeats: true,
+        home: household.get(),
+      });
       // A meal that was skipped before stays empty.
       const wasSkipped = (mealKey: string) => before.includes(mealKey) && !planned.meals[mealKey];
       saveMeals(

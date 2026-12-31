@@ -8,7 +8,9 @@ import { TitledScreen } from '@/components/titled-screen';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { ToggleRow } from '@/components/ui/toggle-row';
+import { useHousehold } from '@/hooks/use-household';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
+import { getMealNeeds } from '@/lib/household';
 import { goBack } from '@/lib/navigation';
 import { showNotice } from '@/lib/notice';
 import { planner, prepVariety } from '@/lib/planner';
@@ -21,13 +23,16 @@ const short = (day: string) => day.slice(0, 3);
 
 export default function MealPrepScreen() {
   const { answers } = useOnboarding();
+  const { people, ownMeals } = useHousehold();
   const { prep: saved } = planner.useValue();
   const [days, setDays] = useState(saved?.days ?? ['Sunday']);
   const [repeats, setRepeats] = useState(saved?.repeats ?? 'little');
   const [reheats, setReheats] = useState(saved?.reheats ?? true);
 
   // Never promises more variety than there are recipes for this person.
-  const available = getSafeRecipes(answers).length;
+  const available = getSafeRecipes(
+    getMealNeeds(answers, { people, ownMeals }, 'Dinner')
+  ).length;
   const describe = (count: number) =>
     `About ${plural(Math.min(count, available), 'different meal')}`;
 

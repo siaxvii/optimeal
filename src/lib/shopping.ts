@@ -22,20 +22,20 @@ type ShoppingState = {
 };
 
 const emptyList: ShoppingState = { week: '', basket: [], added: {}, typed: [], skipsHave: true };
-const store = createStore<ShoppingState>(emptyList, 'shopping');
+export const shoppingStore = createStore<ShoppingState>(emptyList, 'shopping');
 
-const forWeek = (state: ShoppingState, week: string) =>
+export const forWeek = (state: ShoppingState, week: string) =>
   state.week === week ? state : { ...emptyList, week };
 
-export const useShopping = (week: string) => forWeek(store.useValue(), week);
+export const useShopping = (week: string) => forWeek(shoppingStore.useValue(), week);
 
 export function updateShopping(
   week: string,
   getChanges: (state: ShoppingState) => Partial<ShoppingState>
 ) {
-  const state = forWeek(store.get(), week);
+  const state = forWeek(shoppingStore.get(), week);
   // Every field is set, so nothing from the week before is left.
-  store.set({ servings: undefined, cupboard: undefined, ...state, ...getChanges(state) });
+  shoppingStore.set({ servings: undefined, cupboard: undefined, ...state, ...getChanges(state) });
 }
 
 export const toggleInBasket = (week: string, id: string) =>
@@ -72,6 +72,8 @@ type ShoppingNeeds = {
   week: DayPlan[];
   /** How many people eat on each day of the week. */
   dailyPeople: number[];
+  /** Meals that are only for you, because everyone picks their own. */
+  ownMeals?: string[];
   /** Added from other recipes, for the usual number of people. */
   extras: { recipe: Recipe; ingredientIds: string[] }[];
   people: number;
@@ -118,7 +120,7 @@ function formatAmount({ food, section, sold, amounts, factors }: Total) {
 
 /** Adds up everything for the planned meals, plus what was added by hand. */
 export function buildShoppingList(needs: ShoppingNeeds) {
-  const { week, dailyPeople, extras, people, typed, buy } = needs;
+  const { week, dailyPeople, ownMeals = [], extras, people, typed, buy } = needs;
   const totals = new Map<string, Total>();
   /** Seasonings and oils that the plan needs. Most people have them already. */
   const pantryTotals = new Map<string, Total>();
@@ -142,8 +144,10 @@ export function buildShoppingList(needs: ShoppingNeeds) {
     });
 
   week.forEach((day, index) => {
-    for (const recipe of Object.values(day)) {
-      const factor = dailyPeople[index] / recipe.serves;
+    for (const [type, recipe] of Object.entries(day)) {
+      // Guests from holiday mode still eat along.
+      const others = ownMeals.includes(type) ? people - 1 : 0;
+      const factor = (dailyPeople[index] - others) / recipe.serves;
       for (const item of getShoppable(recipe)) {
         // Only in recipes that someone added. The app can't add these up.
         if (!item.food && !item.aisle) addTyped(`${recipe.id}/${item.id}/${index}`, item, factor);

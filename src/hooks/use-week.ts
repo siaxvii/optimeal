@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useFindRecipe } from '@/hooks/use-recipe';
 import type { OnboardingAnswers } from '@/lib/onboarding-answers';
@@ -27,6 +28,7 @@ export function useWeek() {
   const today = useToday();
   const { answers } = useOnboarding();
   const { weeks, holiday } = planner.useValue();
+  const { people, ownMeals } = useHousehold();
   const find = useFindRecipe();
 
   const dates = getWeekDates(today);
@@ -34,6 +36,7 @@ export function useWeek() {
   const planned = weeks[key];
   const plan = resolveWeek(planned?.meals ?? {}, {
     answers,
+    home: { people, ownMeals },
     find,
     holiday,
     dates: dates.days.map((day) => day.key),

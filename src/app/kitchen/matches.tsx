@@ -8,17 +8,20 @@ import { ThemedText } from '@/components/themed-text';
 import { SaveButton } from '@/components/ui/save-button';
 import { TextButton } from '@/components/ui/text-button';
 import { getFood } from '@/constants/foods';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useTheme } from '@/hooks/use-theme';
 import { setTicked } from '@/lib/cooking';
+import { getMealNeeds } from '@/lib/household';
 import { findMatches, getTickedFromKitchen, kitchen } from '@/lib/kitchen';
 import { getSafeRecipes } from '@/lib/recipe-filters';
 
 export default function MatchesScreen() {
   const theme = useTheme();
   const { answers } = useOnboarding();
+  const { people, ownMeals } = useHousehold();
   const { have } = kitchen.useValue();
-  const matches = findMatches(getSafeRecipes(answers), have);
+  const matches = findMatches(getSafeRecipes(getMealNeeds(answers, { people, ownMeals }, 'Dinner')), have);
 
   return (
     <Screen

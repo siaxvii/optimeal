@@ -5,7 +5,6 @@ import { ThemedText } from '@/components/themed-text';
 import { OptionRow } from '@/components/ui/option-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
-import { useOnboarding } from '@/hooks/use-onboarding';
 import { joinNames } from '@/lib/allergens';
 import { cooking, setSwap } from '@/lib/cooking';
 import type { RecipeIngredient, Swap } from '@/lib/recipe';
@@ -15,11 +14,12 @@ type SwapSheetProps = {
   ingredient: RecipeIngredient;
   /** Already checked against what the person avoids. */
   swaps: Swap[];
+  /** What nobody at the table can have. */
+  avoided: string[];
   onClose: () => void;
 };
 
-export function SwapSheet({ recipeId, ingredient, swaps, onClose }: SwapSheetProps) {
-  const { neverInclude } = useOnboarding().answers;
+export function SwapSheet({ recipeId, ingredient, swaps, avoided, onClose }: SwapSheetProps) {
   const current = cooking.useValue().swaps[recipeId];
   const [picked, setPicked] = useState(current?.name ?? swaps[0].name);
   const name = ingredient.name.toLowerCase();
@@ -44,9 +44,9 @@ export function SwapSheet({ recipeId, ingredient, swaps, onClose }: SwapSheetPro
         </>
       }>
       <ThemedText type="bodyM" themeColor="textMuted">
-        {neverInclude.length === 0
+        {avoided.length === 0
           ? 'Got an allergy in the house? Read the labels.'
-          : `Checked against what you never eat: ${joinNames(neverInclude)}. Still read the labels.`}
+          : `Checked against what you never use: ${joinNames(avoided)}. Still read the labels.`}
       </ThemedText>
       {swaps.map((swap) => (
         <OptionRow

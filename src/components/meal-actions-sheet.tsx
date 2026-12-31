@@ -7,7 +7,7 @@ import { TextButton } from '@/components/ui/text-button';
 import { useWeek } from '@/hooks/use-week';
 import { cookbook, toggleSaved } from '@/lib/cookbook';
 import { showNotice } from '@/lib/notice';
-import { skipMeal, toggleLock } from '@/lib/planner';
+import { blocksViewer, skipMeal, toggleLock } from '@/lib/planner';
 import { parseMealKey } from '@/lib/week';
 
 type MealActionsSheetProps = {
@@ -31,6 +31,7 @@ export function MealActionsSheet({ mealKey, onSwap, onClose }: MealActionsSheetP
   const isSaved = saved.includes(recipe.id);
 
   const handleLock = () => {
+    if (blocksViewer(mealKey)) return onClose();
     toggleLock(week, mealKey);
     onClose();
     if (!isLocked) router.push('/plan/lock');
@@ -43,6 +44,7 @@ export function MealActionsSheet({ mealKey, onSwap, onClose }: MealActionsSheetP
   };
 
   const handleSkip = () => {
+    if (blocksViewer(mealKey)) return onClose();
     skipMeal(week, mealKey);
     onClose();
     showNotice(`Skipped ${label}. Your shopping list is updated.`);

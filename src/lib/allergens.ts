@@ -126,6 +126,8 @@ const exceptions: Record<string, string[]> = {
   Lactose: milkFree,
   Wheat: wheatFree,
   Gluten: wheatFree.filter((name) => name !== 'oat flour'),
+  // The part of garlic and onion that hurts does not get into oil, or into the green tops.
+  FODMAPs: ['chive oil', 'scallion greens'],
 };
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

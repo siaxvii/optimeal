@@ -1,5 +1,6 @@
 import { matchesAllergen } from './allergens';
 import { getHolidayRule, type Holiday } from './holiday';
+import { getMealNeeds, isShared, justYou, type Household } from './household';
 import type { OnboardingAnswers } from './onboarding-answers';
 import { getShoppable, isWellKnown, type Recipe } from './recipe';
 import { fitsNeeds, getConflicts, getSafeRecipes, matchesCuisine } from './recipe-filters';
@@ -86,22 +87,35 @@ export type PlanOptions = {
   variety?: number;
   /** Picks recipes that reheat well first. */
   reheats?: boolean;
+  /** The others who eat along with the shared meals. */
+  home?: Household;
 };
 
 /** Picks the meals for a week. Meals that nothing fits are left out. */
 export function planMeals(
   answers: OnboardingAnswers,
-  { keep = {}, previous = {}, repeats = false, variety, reheats = false }: PlanOptions = {}
+  {
+    keep = {},
+    previous = {},
+    repeats = false,
+    variety,
+    reheats = false,
+    home = justYou,
+  }: PlanOptions = {}
 ): Meals {
-  const safe = getSafeRecipes(answers);
+  const getSafe = (type: MealType) => getSafeRecipes(getMealNeeds(answers, home, type));
   const limit = getWeeknightLimit(answers.weeknightTime);
   const meals: Meals = { ...keep };
   const uses = new Map<string, number>();
   for (const id of Object.values(keep)) uses.set(id, (uses.get(id) ?? 0) + 1);
   const getUses = (recipe: Recipe) => uses.get(recipe.id) ?? 0;
 
-  const disliked = new Set(safe.filter((recipe) => isDisliked(recipe, answers.avoid)));
-  const isLiked = (recipe: Recipe) => !disliked.has(recipe);
+  const disliked = new Map<Recipe, boolean>();
+  const isLiked = (recipe: Recipe) => {
+    const known = disliked.get(recipe) ?? isDisliked(recipe, answers.avoid);
+    disliked.set(recipe, known);
+    return !known;
+  };
   // Few breakfasts and desserts have a cuisine, so it only counts for lunch and dinner.
   const isFavorite = (recipe: Recipe) =>
     recipe.course !== 'Main' || matchesCuisine(recipe, answers.cuisines);
@@ -114,8 +128,12 @@ export function planMeals(
   // Mixes the recipes. The same plan before gives the same order, so counting the meals first and
   // planning them after that has the same result.
   const seed = JSON.stringify(previous);
-  const order = new Map(safe.map((recipe) => [recipe.id, hash(seed + recipe.id)]));
-  const getOrder = (recipe: Recipe) => order.get(recipe.id) ?? 0;
+  const order = new Map<string, number>();
+  const getOrder = ({ id }: Recipe) => {
+    const known = order.get(id) ?? hash(seed + id);
+    order.set(id, known);
+    return known;
+  };
 
   let batch: Recipe[] | undefined;
   if (variety !== undefined) {
@@ -126,23 +144,27 @@ export function planMeals(
       (reheats && !recipe.reheats ? 1 : 0) +
       getOrder(recipe);
     const pick = (type: MealType, count: number) =>
-      safe
+      getSafe(type)
         .filter((recipe) => fitsMeal(recipe, type))
         .sort((a, b) => score(a) - score(b))
         .slice(0, count);
     batch = [
       ...pick('Breakfast', prepBreakfasts),
-      ...pick('Dinner', variety - prepBreakfasts),
+      // The same mains are for lunch and dinner, so they have to fit whoever eats along.
+      ...pick(isShared(home, 'Dinner') ? 'Dinner' : 'Lunch', variety - prepBreakfasts),
       ...pick('Snack', prepBreakfasts),
       ...pick('Dessert', prepBreakfasts),
     ];
   }
 
   const getChoices = (day: number, type: MealType) => {
-    let fits = (batch ?? safe).filter((recipe) => fitsMeal(recipe, type));
+    const all = getSafe(type);
+    // A recipe cooked ahead for one kind of meal can be used for another with other people.
+    const safe = batch ? all.filter((recipe) => batch.includes(recipe)) : all;
+    let fits = safe.filter((recipe) => fitsMeal(recipe, type));
     // Some diets have no breakfasts yet. Filling the week matters more then.
     if (fits.length === 0 && type === 'Breakfast' && (repeats || batch !== undefined)) {
-      fits = (batch ?? safe).filter((recipe) => fitsMeal(recipe, 'Lunch'));
+      fits = safe.filter((recipe) => fitsMeal(recipe, 'Lunch'));
     }
     const isAllowed = (recipe: Recipe) =>
       batch !== undefined || repeats || getUses(recipe) < getMaxUses(type);
@@ -191,18 +213,22 @@ export function countMatches(answers: OnboardingAnswers, options: PlanOptions = 
 }
 export const longerTime = '45 min';
 
-/** What everyone at the table avoids on this date, with the guests from holiday mode. */
-export const getDayNeeds = (
+/** What everyone at the table avoids at this meal, with the guests from holiday mode. */
+export function getDayNeeds(
   answers: OnboardingAnswers,
+  home: Household,
   holiday: Holiday | null,
-  date: string
-): OnboardingAnswers => ({
-  ...answers,
-  neverInclude: [...answers.neverInclude, ...(getHolidayRule(holiday, date)?.neverInclude ?? [])],
-});
+  date: string,
+  type: MealType
+): OnboardingAnswers {
+  const needs = getMealNeeds(answers, home, type);
+  const guests = getHolidayRule(holiday, date)?.neverInclude ?? [];
+  return { ...needs, neverInclude: [...new Set([...needs.neverInclude, ...guests])] };
+}
 
 type ResolveOptions = {
   answers: OnboardingAnswers;
+  home: Household;
   find: (id: string) => Recipe | undefined;
   holiday: Holiday | null;
   /** The dates of the seven days, such as "2026-12-23". */
@@ -214,7 +240,7 @@ type ResolveOptions = {
  * the week was planned, and applies holiday mode without changing what was saved.
  */
 export function resolveWeek(meals: Meals, options: ResolveOptions): DayPlan[] {
-  const { answers, find, holiday, dates } = options;
+  const { answers, home, find, holiday, dates } = options;
   /** Used up last, so one recipe does not fill the week. */
   const replacements: Recipe[] = [];
 
@@ -223,17 +249,16 @@ export function resolveWeek(meals: Meals, options: ResolveOptions): DayPlan[] {
     const plan: DayPlan = {};
     if (rule?.kind === 'away') return plan;
 
-    const needs = getDayNeeds(answers, holiday, date);
     const maxMinutes = rule?.kind === 'easy' ? rule.maxMinutes : Infinity;
     const isQuick = ({ minutes }: Recipe) =>
       maxMinutes === Infinity || (minutes > 0 && minutes <= maxMinutes);
-    const isAllowed = (recipe: Recipe) => canPlan(recipe, needs) && isQuick(recipe);
 
     for (const type of mealTypes) {
       const id = meals[getMealKey(day, type)];
       if (!id || (rule?.kind === 'easy' && type !== 'Dinner')) continue;
+      const needs = getDayNeeds(answers, home, holiday, date, type);
       const recipe = find(id);
-      if (recipe && isAllowed(recipe)) {
+      if (recipe && canPlan(recipe, needs) && isQuick(recipe)) {
         plan[type] = recipe;
         continue;
       }
@@ -329,11 +354,15 @@ export function getMonth(year: number, month: number) {
   };
 }
 
-/** How many people eat. It decides how much to buy. */
-export function getPeople({ household, familyServings }: OnboardingAnswers) {
-  if (household === 'solo') return 1;
-  if (household === 'family') return Math.max(Number.parseInt(familyServings, 10) || 4, 1);
-  return 2;
+/** How many people eat a shared meal. It decides how much to buy. */
+export function getPeople({ household, familyServings }: OnboardingAnswers, others = 0) {
+  const usual =
+    household === 'solo'
+      ? 1
+      : household === 'family'
+        ? Number.parseInt(familyServings, 10) || 4
+        : 2;
+  return Math.max(usual, others + 1);
 }
 
 /** The people at each day of the week, with the guests from holiday mode. */
