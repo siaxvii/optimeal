@@ -13,6 +13,8 @@ type TitledScreenProps = {
   /** Shows a back button. This is where it goes when the screen was opened from a link. */
   back?: Href;
   gap?: number;
+  /** For a screen with the tab bar under it. */
+  aboveTabs?: boolean;
   footer?: ReactNode;
   children: ReactNode;
 };
@@ -24,6 +26,7 @@ export function TitledScreen({
   subtitleType = 'bodyL',
   back,
   gap = 12,
+  aboveTabs = false,
   footer,
   children,
 }: TitledScreenProps) {
@@ -36,6 +39,7 @@ export function TitledScreen({
           </View>
         ) : undefined
       }
+      bottomInset={!aboveTabs}
       contentStyle={{ gap }}
       footer={footer}>
       <ThemedText type="displayL" themeColor="textHeading" accessibilityRole="header">

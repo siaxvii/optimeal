@@ -74,9 +74,12 @@ export default function TabLayout() {
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false, ...transition, tabBarHideOnKeyboard: true }}>
-      {names.map((name) => (
-        <Tabs.Screen key={name} name={routes[name]} options={{ title: name }} />
-      ))}
+      <Tabs.Screen name="week" options={{ title: 'Week' }} />
+      {/* Part of the week, so it has no tab of its own. */}
+      <Tabs.Screen name="our-week" options={{ title: 'Our week', href: null }} />
+      <Tabs.Screen name="recipes" options={{ title: 'Recipes' }} />
+      <Tabs.Screen name="cookbook" options={{ title: 'Cookbook' }} />
+      <Tabs.Screen name="shopping" options={{ title: 'Shopping' }} />
     </Tabs>
   );
 }
