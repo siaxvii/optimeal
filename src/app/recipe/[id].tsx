@@ -21,6 +21,7 @@ import { SaveButton } from '@/components/ui/save-button';
 import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { getFood } from '@/constants/foods';
+import { useHousehold } from '@/hooks/use-household';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useRecipe } from '@/hooks/use-recipe';
 import { useTheme } from '@/hooks/use-theme';
@@ -28,13 +29,15 @@ import { getNutritionView, useWeek } from '@/hooks/use-week';
 import { joinNames } from '@/lib/allergens';
 import { cookbook, deleteOwnRecipe, startEditing } from '@/lib/cookbook';
 import { cooking, toggleTicked } from '@/lib/cooking';
+import { adaptForEveryone, describeMisfit, fromEveryoneId } from '@/lib/everyone';
+import { getMealNeeds } from '@/lib/household';
 import { goBack, openWeek } from '@/lib/navigation';
 import { showNotice } from '@/lib/notice';
 import { setMeal } from '@/lib/planner';
 import { describeRecipe, getShoppable, type RecipeIngredient } from '@/lib/recipe';
 import { getConflicts, recipeSearch } from '@/lib/recipe-filters';
 import { addToList, useShopping } from '@/lib/shopping';
-import { canPlan } from '@/lib/week';
+import { canPlan, parseMealKey } from '@/lib/week';
 
 const tabs = ['Ingredients', 'Steps'] as const;
 
@@ -49,6 +52,7 @@ export default function RecipeScreen() {
   const recipe = useRecipe(id);
   const { notes, own } = cookbook.useValue();
   const { ticked } = cooking.useValue();
+  const { people, ownMeals, eaters } = useHousehold();
   const { key } = useWeek();
   const { added } = useShopping(key);
   const { choosing } = recipeSearch.useValue();
@@ -63,6 +67,13 @@ export default function RecipeScreen() {
   const { nutrition, source } = recipe;
   const { showNumbers } = getNutritionView(answers);
   const conflicts = getConflicts(recipe, answers.neverInclude);
+  // A meal can be only for you, or for everyone in the household.
+  const choosingType = choosing ? parseMealKey(choosing.key).type : undefined;
+  const usualId = fromEveryoneId(id);
+  const isForAll = choosingType === undefined || !ownMeals.includes(choosingType);
+  const misfit = isForAll && people.length > 0 ? describeMisfit(recipe, people) : '';
+  const canAdapt =
+    isForAll && (misfit || conflicts.length > 0) && adaptForEveryone(recipe, eaters) !== undefined;
 
   const shoppable = getShoppable({ ...recipe, seasonings: [] });
   // Oils and sauces go last, because most people have them.
@@ -136,7 +147,14 @@ export default function RecipeScreen() {
           {isChoosing ? (
             <PrimaryButton
               label={`Use for ${choosing.label}`}
-              disabled={!canPlan(recipe, answers)}
+              disabled={
+                !canPlan(
+                  recipe,
+                  choosingType
+                    ? getMealNeeds(answers, { people, ownMeals }, choosingType)
+                    : answers
+                )
+              }
               onPress={handleChoose}
             />
           ) : (
@@ -181,6 +199,24 @@ export default function RecipeScreen() {
           <Banner
             title="Contains something you avoid"
             body={`This looks like it has ${joinNames(conflicts)}, so we keep it out of your plans.`}
+          />
+        )}
+
+        {usualId !== undefined && !misfit ? (
+          <ListRow
+            title="Changed for everyone"
+            detail="Some ingredients are swapped"
+            action="See swaps"
+            onPress={() => router.push(`/household/cook/${usualId}`)}
+          />
+        ) : null}
+        {misfit ? <Banner title="Not for everyone yet" body={misfit} /> : null}
+        {canAdapt && (
+          <ListRow
+            title={people.length > 0 ? 'Make it work for everyone' : 'Make it work for you'}
+            detail="Swap the ingredients that don’t fit"
+            action="See swaps"
+            onPress={() => router.push(`/household/cook/${id}`)}
           />
         )}
 
