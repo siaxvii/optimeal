@@ -24,6 +24,7 @@ import {
 import { fitsDiet } from '@/lib/diets';
 import { joinPeople } from '@/lib/everyone';
 import { household, isShared, type Items } from '@/lib/household';
+import { showShopping } from '@/lib/navigation';
 import { setMeal, toggleLock } from '@/lib/planner';
 import { isWellKnown, type Recipe } from '@/lib/recipe';
 import { getSafeRecipes } from '@/lib/recipe-filters';
@@ -111,7 +112,7 @@ export default function OurWeekScreen() {
     } else if (kind === 'basket') {
       detail = 'Shopping list';
       action = 'View';
-      onPress = () => router.navigate('/shopping');
+      onPress = showShopping;
     } else if (kind === 'plan') {
       detail = plural(count, 'new meal');
       action = 'View';

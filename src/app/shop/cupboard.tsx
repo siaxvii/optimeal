@@ -8,14 +8,15 @@ import { ShoppingRow } from '@/components/ui/shopping-row';
 import { useShoppingList } from '@/hooks/use-shopping-list';
 import { kitchen } from '@/lib/kitchen';
 import { goBack } from '@/lib/navigation';
+import { removeFromPantry, tickAtHome } from '@/lib/pantry';
 import { updateShopping } from '@/lib/shopping';
 
 export default function CupboardScreen() {
   const { key, pantry, cupboard } = useShoppingList();
-  const { cupboard: remembered } = kitchen.useValue();
+  const { cupboard: remembered, have: atHome } = kitchen.useValue();
   // Starts with what was there last time. What ran out this week stays off.
   const [have, setHave] = useState<string[]>(() =>
-    remembered.filter((id) => !cupboard?.buy.includes(id))
+    [...new Set([...remembered, ...atHome])].filter((id) => !cupboard?.buy.includes(id))
   );
 
   if (pantry.length === 0) return <Redirect href="/shopping" />;
@@ -31,6 +32,9 @@ export default function CupboardScreen() {
       cupboard: { have: ids.filter((id) => have.includes(id)), buy },
     }));
     kitchen.set({ cupboard: have });
+    // The same things show up under "At home".
+    tickAtHome(ids.filter((id) => have.includes(id)));
+    removeFromPantry(buy);
     goBack('/shopping');
   };
 

@@ -13,6 +13,7 @@ import { Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { getFridgeItems, kitchen, type FridgeItem } from '@/lib/kitchen';
+import { removeFromPantry, tickAtHome } from '@/lib/pantry';
 
 /** How many of the most used ingredients are at the top. */
 const popularCount = 10;
@@ -98,7 +99,7 @@ export default function KitchenScreen() {
       : group.items.slice(0, sectionCount);
 
   const toggleFood = (id: string) =>
-    kitchen.set({ have: have.includes(id) ? have.filter((other) => other !== id) : [...have, id] });
+    have.includes(id) ? removeFromPantry([id]) : tickAtHome([id]);
 
   return (
     <Screen

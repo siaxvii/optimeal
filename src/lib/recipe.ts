@@ -104,7 +104,7 @@ export function describeRecipe(recipe: Recipe) {
 /** The same ingredient in two recipes has the same key, so it is one row on the list. */
 export const getItemKey = ({ food, name }: RecipeIngredient) => food ?? `item/${toSingular(name)}`;
 
-const toSingular = (name: string) =>
+export const toSingular = (name: string) =>
   name
     .toLowerCase()
     .replace(/^garlic cloves?$/, 'garlic')

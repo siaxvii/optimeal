@@ -15,6 +15,8 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   /** Shows the error state, with this message in place of the help text. */
   error?: string;
   searchIcon?: boolean;
+  /** Green border and rounder corners, for a search that is the whole screen. */
+  prominent?: boolean;
   /** Shown at the end of the box, such as a filter button. */
   trailing?: ReactNode;
 };
@@ -25,6 +27,7 @@ export function TextField({
   help,
   error,
   searchIcon = false,
+  prominent = false,
   trailing,
   ...rest
 }: TextFieldProps) {
@@ -42,6 +45,7 @@ export function TextField({
         style={[
           styles.box,
           { backgroundColor: theme.bgSurface, borderColor: theme.lineStrong },
+          prominent && { borderColor: theme.brandPrimary, borderRadius: 12 },
           error !== undefined && { borderWidth: 2, borderColor: theme.statusError },
         ]}>
         {searchIcon && <Icon name="search" size={20} color="textMuted" />}

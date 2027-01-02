@@ -18,6 +18,8 @@ import { useTheme } from '@/hooks/use-theme';
 type SheetProps = {
   visible: boolean;
   title: string;
+  /** For a sheet with its own header. The title still tells one view from the next. */
+  hideTitle?: boolean;
   onClose: () => void;
   children: ReactNode;
   /** Buttons that stay at the bottom while the content scrolls. */
@@ -31,6 +33,7 @@ type SheetProps = {
 export function Sheet({
   visible,
   title,
+  hideTitle = false,
   onClose,
   children,
   footer,
@@ -79,9 +82,11 @@ export function Sheet({
               { gap, paddingTop: grabber ? 0 : 24, paddingBottom: footer ? gap : 0 },
             ]}
             keyboardShouldPersistTaps="handled">
-            <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
-              {title}
-            </ThemedText>
+            {!hideTitle && (
+              <ThemedText type="titleM" themeColor="textHeading" accessibilityRole="header">
+                {title}
+              </ThemedText>
+            )}
             {children}
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}

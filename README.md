@@ -112,6 +112,12 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 - **Share the list** with whoever is going
 - A finish screen that shows what's still left to get, or that you're done and what to cook next
 
+### Know what's at home
+
+- **At home**, next to your shopping list: what's in the fridge, freezer and cupboard, with the things to use soon at the top
+- Mark what's full, low or out, and add what ran out to the shopping list
+- When you bought it, when it expires and where it's from. Only the purchase date is filled in for you; the rest is optional.
+
 ### Accessibility
 
 <p>
@@ -213,6 +219,7 @@ OptiMeal is in active development and isn't in the app stores yet.
 - **Recipes:** nutrition, cooking times and most serving sizes are estimates for recipes from TheMealDB, and they have no photos for each step. Diets are worked out from the ingredients, so check the label if it matters for your health or faith. Some diets have few recipes: 18 for carnivore, and no breakfasts for carnivore or vegan yet.
 - **TheMealDB:** its free key is for development and education. Publishing in an app store needs a [supporter key](https://www.themealdb.com/api.php).
 - **Ordering:** the app isn't connected to any store. It copies the list and opens the store's site. Stores are matched by state, so check that yours delivers to you.
+- **Pantry:** what's at home is saved on one device and isn't shared with the household yet.
 - **Planning:** only the current week can be planned.
 - **Sign-in:** email works. Apple and Google aren't connected yet.
 - **Comfort settings:** larger text, higher contrast and reading steps aloud are remembered, but don't change the app yet.

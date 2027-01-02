@@ -2,11 +2,23 @@ import { foodIds, getFood, type Food } from '@/constants/foods';
 import { recipes } from '@/constants/recipes';
 
 import { getItemKey, getShoppable, type Recipe, type RecipeIngredient } from './recipe';
+import type { PantryDetails } from './pantry';
 import { createStore } from './store';
 
-/** What the person has at home. The cupboard is for seasonings and oils, ticked last time. */
-export const kitchen = createStore<{ have: string[]; cupboard: string[] }>(
-  { have: [], cupboard: [] },
+type Kitchen = {
+  /** The ids of everything at home. The same ids as on the shopping list. */
+  have: string[];
+  /** Seasonings and oils, ticked last time. */
+  cupboard: string[];
+  /** What we know about the things at home. Missing for what was only ticked. */
+  details: Record<string, PantryDetails>;
+  /** The day of the last change. */
+  updated: string;
+};
+
+/** What the person has at home. */
+export const kitchen = createStore<Kitchen>(
+  { have: [], cupboard: [], details: {}, updated: '' },
   'kitchen'
 );
 

@@ -31,7 +31,7 @@ import { cookbook, deleteOwnRecipe, startEditing } from '@/lib/cookbook';
 import { cooking, toggleTicked } from '@/lib/cooking';
 import { adaptForEveryone, describeMisfit, fromEveryoneId } from '@/lib/everyone';
 import { getMealNeeds } from '@/lib/household';
-import { goBack, openWeek } from '@/lib/navigation';
+import { goBack, openWeek, showShopping } from '@/lib/navigation';
 import { showNotice } from '@/lib/notice';
 import { setMeal } from '@/lib/planner';
 import { describeRecipe, getShoppable, type RecipeIngredient } from '@/lib/recipe';
@@ -84,7 +84,7 @@ export default function RecipeScreen() {
 
   const handleAdd = () => {
     addToList(key, id, missing.map((item) => item.id));
-    if (from === 'kitchen') router.navigate('/shopping');
+    if (from === 'kitchen') showShopping();
   };
 
   const handleDelete = () => {
@@ -124,14 +124,14 @@ export default function RecipeScreen() {
     listButton = (
       <TextButton
         label="On your shopping list. View list"
-        onPress={() => router.navigate('/shopping')}
+        onPress={showShopping}
       />
     );
   } else if (addedCount) {
     listButton = (
       <TextButton
         label={`Added ${addedCount} ${addedCount === 1 ? 'item' : 'items'}. View list`}
-        onPress={() => router.navigate('/shopping')}
+        onPress={showShopping}
       />
     );
   }
