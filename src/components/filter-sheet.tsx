@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { toggle, useOnboarding } from '@/hooks/use-onboarding';
+import { useRecipePool } from '@/hooks/use-recipe';
 import { dietNames, toggleDiet } from '@/lib/diets';
 import { filterRecipes, noFilters, recipeSearch, type RecipeFilters } from '@/lib/recipe-filters';
 
@@ -26,7 +27,8 @@ export function FilterSheet({ onClose }: { onClose: () => void }) {
   const [filters, setFilters] = useState(search.filters);
   const change = (changes: Partial<RecipeFilters>) => setFilters({ ...filters, ...changes });
 
-  const count = filterRecipes(answers, { ...search, filters }).length;
+  const pool = useRecipePool(search.sources);
+  const count = filterRecipes(pool, { ...search, filters }).length;
 
   const handleShow = () => {
     recipeSearch.set({ filters });

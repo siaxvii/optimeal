@@ -1,8 +1,11 @@
 import { useHousehold } from '@/hooks/use-household';
+import { useOnboarding } from '@/hooks/use-onboarding';
 import { cookbook, findSampleRecipe, toRecipe, type DraftRecipe } from '@/lib/cookbook';
 import { adaptForEveryone, fromEveryoneId } from '@/lib/everyone';
 import { getPhotoUri } from '@/lib/photos';
 import type { Recipe } from '@/lib/recipe';
+import { getRecipePool, getSourcedRecipes } from '@/lib/recipe-filters';
+import { countSources } from '@/lib/sources';
 
 /** Looks up recipes by id, including the ones that were added on this device. */
 export function useFindRecipe() {
@@ -29,3 +32,21 @@ export function useFindRecipe() {
 }
 
 export const useRecipe = (id: string) => useFindRecipe()(id);
+
+/** The recipes that fit this person, from these sources. */
+export function useRecipePool(sources: string[]) {
+  const { answers } = useOnboarding();
+  return getRecipePool(answers, useOwnRecipes(), sources);
+}
+
+/** Every website, creator and library that has a recipe for this person. */
+export function useSources() {
+  const { answers } = useOnboarding();
+  return countSources(getSourcedRecipes(answers, useOwnRecipes()));
+}
+
+/** The person's own recipes, without drafts. */
+function useOwnRecipes() {
+  const { own } = cookbook.useValue();
+  return own.filter(({ isDraft }) => !isDraft).map((draft) => toRecipe(draft, getPhotoUri));
+}

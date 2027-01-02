@@ -7,7 +7,9 @@ import { EmptyMessage } from '@/components/empty-message';
 import { FilterSheet } from '@/components/filter-sheet';
 import { Screen } from '@/components/screen';
 import { SlideSwitch } from '@/components/slide-switch';
+import { SourceSheet } from '@/components/source-sheet';
 import { ThemedText } from '@/components/themed-text';
+import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { ListRow } from '@/components/ui/list-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -17,10 +19,17 @@ import { Tabs } from '@/components/ui/tabs';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { useOnboarding } from '@/hooks/use-onboarding';
+import { useRecipePool, useSources } from '@/hooks/use-recipe';
 import { getNutritionView } from '@/hooks/use-week';
 import { kitchen } from '@/lib/kitchen';
 import { getTimeText } from '@/lib/recipe';
-import { filterRecipes, getRecipeTabs, noFilters, recipeSearch } from '@/lib/recipe-filters';
+import {
+  filterRecipes,
+  getRecipeTabs,
+  getSafeRecipes,
+  noFilters,
+  recipeSearch,
+} from '@/lib/recipe-filters';
 import { plural } from '@/lib/week';
 
 /** How many recipes to add at a time. Hundreds of photos at once are slow on a phone. */
@@ -34,21 +43,31 @@ export default function RecipesScreen() {
   const search = recipeSearch.useValue();
   const { have } = kitchen.useValue();
   const [isFiltering, setIsFiltering] = useState(false);
+  const [isChoosingSource, setIsChoosingSource] = useState(false);
   const [shown, setShown] = useState(pageSize);
 
   const { showNumbers } = getNutritionView(answers);
   // The tabs react at once. The recipes follow, because a page of them takes longer to draw.
   const tab = useDeferredValue(search.tab);
-  const results = filterRecipes(answers, { ...search, tab });
+  const sources = useDeferredValue(search.sources);
+  const pool = useRecipePool(sources);
+  const results = filterRecipes(pool, { ...search, tab });
   const isEmpty = results.length === 0;
   const query = search.query.trim();
-  const tabs = getRecipeTabs(answers);
+  const tabs = getRecipeTabs(pool);
+  const allSources = useSources();
+  const sourceName =
+    search.sources.length === 1
+      ? (allSources.find(({ id }) => id === search.sources[0])?.name ?? '1 source')
+      : plural(search.sources.length, 'source');
+  const hasSource = search.sources.length > 0;
 
   // Gets the first photos of every tab, so the cards don't slide in empty.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const photos = getRecipeTabs(answers).flatMap((name) =>
-        filterRecipes(answers, { query: '', tab: name, filters: noFilters })
+      const safe = getSafeRecipes(answers);
+      const photos = getRecipeTabs(safe).flatMap((name) =>
+        filterRecipes(safe, { query: '', tab: name, filters: noFilters })
           .slice(0, preloadCount)
           .flatMap(({ photo }) => (typeof photo === 'string' ? photo : []))
       );
@@ -57,7 +76,12 @@ export default function RecipesScreen() {
     return () => clearTimeout(timer);
   }, [answers]);
 
-  const clearAll = () => recipeSearch.set({ query: '', tab: 'All', filters: noFilters });
+  const clearAll = () =>
+    recipeSearch.set({ query: '', tab: 'All', filters: noFilters, sources: [] });
+  const clearSources = () => {
+    recipeSearch.set({ sources: [] });
+    setShown(pageSize);
+  };
 
   return (
     <>
@@ -129,6 +153,18 @@ export default function RecipesScreen() {
           }
         />
 
+        <View style={styles.chips}>
+          {hasSource && (
+            <Chip
+              selected
+              label={sourceName}
+              removeLabel={`Show recipes from everywhere, not only ${sourceName}`}
+              onPress={clearSources}
+            />
+          )}
+          <Chip label="All sources" accent onPress={() => setIsChoosingSource(true)} />
+        </View>
+
         {isEmpty ? (
           <EmptyMessage
             photo={require('@/assets/images/welcome/tofu-stir-fry.png')}
@@ -137,17 +173,19 @@ export default function RecipesScreen() {
           />
         ) : (
           <>
-            <ListRow
-              icon="refrigerator"
-              title="Cook with what you have"
-              detail={
-                have.length > 0
-                  ? `${plural(have.length, 'item')} in your kitchen`
-                  : 'Tell us what’s in your fridge'
-              }
-              action="Add items"
-              onPress={() => router.push('/kitchen')}
-            />
+            {!hasSource && (
+              <ListRow
+                icon="refrigerator"
+                title="Cook with what you have"
+                detail={
+                  have.length > 0
+                    ? `${plural(have.length, 'item')} in your kitchen`
+                    : 'Tell us what’s in your fridge'
+                }
+                action="Add items"
+                onPress={() => router.push('/kitchen')}
+              />
+            )}
 
             <Tabs
               scrolls
@@ -158,6 +196,12 @@ export default function RecipesScreen() {
                 setShown(pageSize);
               }}
             />
+
+            {hasSource && (
+              <ThemedText type="bodyM" themeColor="textMuted" accessibilityLiveRegion="polite">
+                {plural(results.length, 'recipe')} from {sourceName}
+              </ThemedText>
+            )}
 
             <SlideSwitch index={tabs.indexOf(tab)} edge={16} style={styles.results}>
               <View style={styles.grid}>
@@ -173,7 +217,12 @@ export default function RecipesScreen() {
                         .join(', ')}
                       photo={recipe.photo}
                       onPress={() => router.push(`/recipe/${recipe.id}`)}
-                      action={<SaveButton recipeId={recipe.id} name={recipe.name} />}
+                      // Your own recipes are in the cookbook already.
+                      action={
+                        recipe.isOwn ? undefined : (
+                          <SaveButton recipeId={recipe.id} name={recipe.name} />
+                        )
+                      }
                     />
                   </View>
                 ))}
@@ -189,6 +238,12 @@ export default function RecipesScreen() {
         )}
       </Screen>
       {isFiltering && <FilterSheet onClose={() => setIsFiltering(false)} />}
+      {isChoosingSource && (
+        <SourceSheet
+          onApply={() => setShown(pageSize)}
+          onClose={() => setIsChoosingSource(false)}
+        />
+      )}
     </>
   );
 }
@@ -209,6 +264,11 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   results: {
     gap: 14,

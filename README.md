@@ -73,6 +73,7 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 
 - More than 700 recipes from [TheMealDB](https://www.themealdb.com), added with one command (see [Quickstart](#quickstart))
 - Search by recipe or ingredient, with tabs such as High protein, Quick, Low carb, Seafood and Desserts, and filters for diet, cuisine, protein and time
+- **Sources:** see only recipes from the websites, chefs or creators you pick, or only your own
 - 13 diets, including keto, carnivore, paleo, Mediterranean, halal and kosher, worked out from the ingredients
 - Calories and macros for each recipe. For recipes from TheMealDB, they are estimated from the ingredients.
 - **Raid your fridge:** pick what you have from more than 600 ingredients and see the best matches, with what's still missing

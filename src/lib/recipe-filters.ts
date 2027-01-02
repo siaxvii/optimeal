@@ -4,6 +4,7 @@ import { findAllergens } from './allergens';
 import { fitsDiet, isHighProtein } from './diets';
 import type { OnboardingAnswers } from './onboarding-answers';
 import { getShoppable, isWellKnown, type Recipe } from './recipe';
+import { isFromSources } from './sources';
 import { createStore } from './store';
 
 type Needs = Pick<OnboardingAnswers, 'diets' | 'neverInclude'>;
@@ -85,14 +86,28 @@ const tabs = {
 export type RecipeTab = keyof typeof tabs;
 export const recipeTabs = Object.keys(tabs) as RecipeTab[];
 
+/** The recipes that fit, with the person's own. Those have no diet labels, so only allergies count. */
+export const getSourcedRecipes = (needs: Needs, own: Recipe[]) => [
+  ...own.filter((recipe) => getConflicts(recipe, needs.neverInclude).length === 0),
+  ...getSafeRecipes(needs),
+];
+
+/** The recipes that fit, from these sources. Your own are only there when asking for a source. */
+export const getRecipePool = (needs: Needs, own: Recipe[], sources: string[]) =>
+  sources.length === 0
+    ? getSafeRecipes(needs)
+    : getSourcedRecipes(needs, own).filter((recipe) => isFromSources(recipe, sources));
+
 /** Leaves out the tabs that would be empty, such as Breakfast when none fits the diet. */
-export const getRecipeTabs = (needs: Needs) =>
-  recipeTabs.filter((tab) => tab === 'All' || getSafeRecipes(needs).some(tabs[tab]));
+export const getRecipeTabs = (pool: Recipe[]) =>
+  recipeTabs.filter((tab) => tab === 'All' || pool.some(tabs[tab]));
 
 type RecipeSearch = {
   query: string;
   tab: RecipeTab;
   filters: RecipeFilters;
+  /** The ids of the websites, creators and libraries to show. Empty means all of them. */
+  sources: string[];
   /** The planned meal to pick a recipe for, such as "Wednesday dinner". */
   choosing: { week: string; key: string; label: string } | null;
 };
@@ -102,6 +117,7 @@ export const recipeSearch = createStore<RecipeSearch>({
   query: '',
   tab: 'All',
   filters: noFilters,
+  sources: [],
   choosing: null,
 });
 
@@ -116,10 +132,10 @@ function matchesQuery(recipe: Recipe, query: string) {
 }
 
 export function filterRecipes(
-  needs: Needs,
+  pool: Recipe[],
   { query, tab, filters }: { query: string; tab: RecipeTab; filters: RecipeFilters }
 ) {
-  const found = getSafeRecipes(needs).filter(
+  const found = pool.filter(
     (recipe) =>
       tabs[tab](recipe) &&
       matchesQuery(recipe, query.trim()) &&
