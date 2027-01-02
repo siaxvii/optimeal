@@ -72,7 +72,7 @@ export function PantryList() {
       <EmptyMessage
         photo={require('@/assets/images/welcome/salmon-bowl.png')}
         title="Nothing at home yet"
-        body="Add a few things, and you’ll see what you have before you shop."
+        body="Scan a receipt or add a few things, and you’ll see what you have before you shop."
       />
     );
   }

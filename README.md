@@ -117,6 +117,7 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 - **At home**, next to your shopping list: what's in the fridge, freezer and cupboard, with the things to use soon at the top
 - Mark what's full, low or out, and add what ran out to the shopping list
 - When you bought it, when it expires and where it's from. Only the purchase date is filled in for you; the rest is optional.
+- **Scan a receipt** to add the whole shop at once. You check the items first, name what couldn't be read, and anything on your shopping list gets ticked off. The photo is read on your phone and never uploaded. It needs [your own build of the app](#receipt-scanning).
 
 ### Accessibility
 
@@ -139,6 +140,7 @@ Tell OptiMeal about your household, diet, allergies and cooking time. It plans b
 | Animation | React Native Reanimated 4 |
 | Accounts and database | [Supabase](https://supabase.com) Auth and Postgres with row level security |
 | On-device storage | `localStorage` from `expo-sqlite`, with small stores built on React's `useSyncExternalStore` |
+| Receipt scanning | Apple Vision on iOS and Google ML Kit on Android, through a small Expo module in Swift and Kotlin |
 | Performance | React Compiler |
 | Design | Figma, with design tokens and Code Connect files in the repo |
 | Platforms | iOS, Android and web from one codebase |
@@ -196,6 +198,17 @@ npx tsc --noEmit
 npm run lint
 ```
 
+### Receipt scanning
+
+Scanning is free and works without the internet, because the phone reads the photo itself. Expo Go doesn't include the text reader, so it shows a sample receipt instead. To scan your own, make a development build:
+
+```bash
+npx expo install expo-dev-client
+npx eas-cli@latest build --profile development --platform android
+```
+
+This builds the app on Expo's servers and needs a free Expo account. Install it on your phone, then run `npx expo start` and scan the QR code. Use `--platform ios` for an iPhone, which needs a paid Apple Developer account.
+
 ## Project structure
 
 ```
@@ -207,6 +220,8 @@ src/
   figma/         Code Connect files
   hooks/         Shared React hooks
   lib/           Planning, allergy, shopping, cookbook and sync logic
+modules/
+  receipt-text/  Reads text in photos on the phone (Swift and Kotlin)
 scripts/         Recipe import and nutrition estimates
 supabase/
   migrations/    Database setup
@@ -220,6 +235,7 @@ OptiMeal is in active development and isn't in the app stores yet.
 - **TheMealDB:** its free key is for development and education. Publishing in an app store needs a [supporter key](https://www.themealdb.com/api.php).
 - **Ordering:** the app isn't connected to any store. It copies the list and opens the store's site. Stores are matched by state, so check that yours delivers to you.
 - **Pantry:** what's at home is saved on one device and isn't shared with the household yet.
+- **Receipt scanning:** tested with made-up receipt photos on a computer. It hasn't been built for a phone or tried with real receipts yet. Short forms the app doesn't know are left for you to name.
 - **Planning:** only the current week can be planned.
 - **Sign-in:** email works. Apple and Google aren't connected yet.
 - **Comfort settings:** larger text, higher contrast and reading steps aloud are remembered, but don't change the app yet.

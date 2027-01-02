@@ -1,22 +1,12 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
-  ZoomIn,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
+import { BigCheck } from '@/components/big-check';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TitledScreen } from '@/components/titled-screen';
-import { Icon } from '@/components/ui/icon';
 import { MealRow } from '@/components/ui/meal-row';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { ShoppingRow } from '@/components/ui/shopping-row';
@@ -30,35 +20,6 @@ import { toggleInBasket } from '@/lib/shopping';
 import { getPlanned, plural } from '@/lib/week';
 
 const photoCount = 5;
-
-/** A check that pops in, with a ring that grows and fades behind it. */
-function BigCheck() {
-  const theme = useTheme();
-  const check = useSharedValue(0);
-  const ring = useSharedValue(0);
-
-  useEffect(() => {
-    check.set(withSpring(1, { damping: 11, stiffness: 150 }));
-    ring.set(withDelay(180, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) })));
-  }, [check, ring]);
-
-  const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: check.get() }] }));
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: 1 - ring.get(),
-    transform: [{ scale: 1 + ring.get() }],
-  }));
-
-  return (
-    <View style={styles.badge}>
-      <Animated.View
-        style={[styles.circle, styles.ring, { backgroundColor: theme.brandMint }, ringStyle]}
-      />
-      <Animated.View style={[styles.circle, { backgroundColor: theme.brandPrimary }, checkStyle]}>
-        <Icon name="check" size={52} color="textOnDark" />
-      </Animated.View>
-    </View>
-  );
-}
 
 /** The next planned meal, counting from today. */
 function useNextMeal() {
@@ -76,11 +37,14 @@ function useNextMeal() {
 export default function ShoppingDoneScreen() {
   const { way } = useLocalSearchParams<{ way?: 'order' }>();
   const theme = useTheme();
-  const { key, basket, trip } = useShoppingList();
+  const { key, basket, items: listed, trip } = useShoppingList();
   const next = useNextMeal();
 
-  const items = trip.sections.flatMap((section) => section.items);
-  const bought = items.filter(({ id }) => basket.includes(id));
+  // Counts what went from the basket to the kitchen already, such as after scanning the receipt.
+  const all = new Map(
+    [...trip.sections.flatMap((section) => section.items), ...listed].map((item) => [item.id, item])
+  );
+  const bought = [...all.values()].filter(({ id }) => basket.includes(id));
   const isOrder = way === 'order';
 
   if (trip.left.length > 0) {
@@ -184,20 +148,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 24,
     paddingTop: 56,
-  },
-  badge: {
-    width: 112,
-    height: 112,
-  },
-  circle: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ring: {
-    position: 'absolute',
   },
   text: {
     gap: 8,

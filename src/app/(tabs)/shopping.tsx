@@ -137,7 +137,9 @@ export default function ShoppingScreen() {
       contentStyle={styles.content}
       footerStyle={styles.footer}
       footer={
-        isAtHome ? undefined : isEmpty ? (
+        isAtHome ? (
+          <PrimaryButton label="Scan a receipt" onPress={() => router.push('/kitchen/scan')} />
+        ) : isEmpty ? (
           <PrimaryButton
             label="Plan my week"
             onPress={() => router.push('/onboarding/generating')}

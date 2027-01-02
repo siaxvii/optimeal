@@ -37,9 +37,18 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "OptiMeal uses the photos you pick for the recipes you add.",
-          "cameraPermission": "OptiMeal uses the camera to take photos for the recipes you add.",
+          "photosPermission": "OptiMeal uses the photos you pick for the recipes you add and the receipts you scan.",
+          "cameraPermission": "OptiMeal uses the camera to scan receipts and take photos for the recipes you add.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "OptiMeal uses the camera to scan receipts and take photos for the recipes you add.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ]
     ],
